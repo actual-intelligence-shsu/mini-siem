@@ -1,0 +1,5 @@
+# Keep source and docs consistent across Windows/macOS/Linux.
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
