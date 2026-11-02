@@ -94,6 +94,7 @@ Until those tasks are complete, **Docker Compose startup, npm installs, and Mave
 - [User Requirements Specification](docs/user-requirements-specification.md)
 - [System Design](docs/system-design.md)
 - [Software Installation Guide](docs/software-installation-guide.md)
+- [Team Style and Implementation Guide](docs/team-style-guide.md)
 
 ## Safety Reminders
 
