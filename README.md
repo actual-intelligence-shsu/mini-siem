@@ -89,6 +89,11 @@ The build and startup files below **are not included yet**:
 
 Until those tasks are complete, **Docker Compose startup, npm installs, and Maven builds are not expected to work** on this scaffold. Add new files in the existing directories instead of creating another nested `backend/` or `frontend/` folder.
 
+## Project Specifications
+
+- [User Requirements Specification](docs/user-requirements-specification.md)
+- [System Design](docs/system-design.md)
+
 ## Safety Reminders
 
 Never commit real passwords, `.env` secrets, private TLS keys, actual security logs, database volumes/backups, or generated build output. Use synthetic or sanitized data for the capstone.
