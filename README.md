@@ -14,7 +14,7 @@ Mini Security Information and Event Management system - COSC 4319 Software Engin
 
 These are the technologies selected in our System Design Document. The User Requirements Specification defines the features and acceptance criteria the system must satisfy. Here is how each gets installed:
 
-- **Installed by you, please actively go download and set these up yourself:** Java 21 JDK, Node.js (includes npm), Docker Desktop (includes Docker Compose), GitHub Desktop, VS Code and/or IntelliJ IDEA, and DBeaver Community.
+- **Installed by you, please actively go download and set these up yourself:** Java 21 JDK, Node.js 24 LTS (includes npm), Docker Desktop (includes Docker Compose), GitHub Desktop, VS Code and/or IntelliJ IDEA, and DBeaver Community.
 - **Installed as Java project dependencies by Maven:** Spring Boot, Flyway, JUnit 5, and Spring integration testing libraries.
 - **Installed as frontend/testing dependencies by npm:** React, TypeScript, Vite, and Playwright Test. Playwright also downloads browser binaries for automated testing.
 - **Downloaded as a container image by Docker Compose:** PostgreSQL 16/17. A separate PostgreSQL Server installation is not needed.
@@ -89,10 +89,11 @@ The build and startup files below **are not included yet**:
 
 Until those tasks are complete, **Docker Compose startup, npm installs, and Maven builds are not expected to work** on this scaffold. Add new files in the existing directories instead of creating another nested `backend/` or `frontend/` folder.
 
-## Project Specifications
+## Important Docs
 
 - [User Requirements Specification](docs/user-requirements-specification.md)
 - [System Design](docs/system-design.md)
+- [Software Installation Guide](docs/software-installation-guide.md)
 
 ## Safety Reminders
 
