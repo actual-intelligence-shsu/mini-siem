@@ -4,6 +4,13 @@ Mini Security Information and Event Management system - COSC 4319 Software Engin
 
 **Project status:** This repository is currently a folder scaffold, **not a runnable application**. The `.gitkeep` files let Git track otherwise-empty directories. Delete a `.gitkeep` file when you add real files to its directory.
 
+## Important Docs
+
+- [User Requirements Specification](docs/user-requirements-specification.md)
+- [System Design](docs/system-design.md)
+- [Software Installation Guide](docs/software-installation-guide.md)
+- [Team Style and Implementation Guide](docs/team-style-guide.md)
+
 ## Tech Stack
 
 - **Frontend:** React + TypeScript + Vite
@@ -88,13 +95,6 @@ The build and startup files below **are not included yet**:
 4. Add SQL migrations, synthetic sample records, tests, and documented HTTPS and backup/restore workflows.
 
 Until those tasks are complete, **Docker Compose startup, npm installs, and Maven builds are not expected to work** on this scaffold. Add new files in the existing directories instead of creating another nested `backend/` or `frontend/` folder.
-
-## Important Docs
-
-- [User Requirements Specification](docs/user-requirements-specification.md)
-- [System Design](docs/system-design.md)
-- [Software Installation Guide](docs/software-installation-guide.md)
-- [Team Style and Implementation Guide](docs/team-style-guide.md)
 
 ## Safety Reminders
 
