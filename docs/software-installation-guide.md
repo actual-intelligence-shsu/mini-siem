@@ -40,4 +40,4 @@ You do **not** need to install PostgreSQL Server, Maven, React, Spring Boot, or 
 
 Sign into GitHub Desktop and clone our Mini-SIEM repository.
 
-If any of these steps are hard to follow, please DM me (Erik Barbieri), or look up the step using Google or an AI assistant if permitted by your course's rules.
+If any of these steps are hard to follow, please DM me (Erik Barbieri), or look up the steps in a browser or AI.
