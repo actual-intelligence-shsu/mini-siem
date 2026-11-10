@@ -1,0 +1,10 @@
+timestamp,log_source,event_id,status,account_key,source_ip,logon_type
+2026-11-09T23:01:05Z,WinEvtLog:Security,4625,FAILURE,ltob,185.220.101.5,3
+2026-11-09T23:01:12Z,WinEvtLog:Security,4625,FAILURE,bbee,185.220.101.5,3
+2026-11-09T23:01:18Z,WinEvtLog:Security,4625,FAILURE,ebarb,185.220.101.5,3
+2026-11-09T23:01:25Z,WinEvtLog:Security,4625,FAILURE,Ui_backup,185.220.101.5,3
+2026-11-09T23:01:40Z,WinEvtLog:Security,4624,SUCCESS,ltob,185.220.101.5,3
+2026-11-09T18:45:00Z,WinEvtLog:Security,4624,SUCCESS,bbee,10.0.12.84,3
+2026-11-09T19:12:10Z,WinEvtLog:Security,4624,SUCCESS,rree,192.168.1.150,2
+2026-11-09T08:15:22Z,WinEvtLog:Security,4624,SUCCESS,ebarb,10.0.4.15,2
+2026-11-09T12:00:00Z,WinEvtLog:Security,4624,SUCCESS,Ui_backup,10.0.10.5,3
