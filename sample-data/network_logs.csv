@@ -1,0 +1,5 @@
+timestamp,log_source,action,src_ip,src_port,dest_ip,dest_port,bytes_sent,bytes_received
+2026-11-09T14:22:15Z,Network:Firewall,ALLOW,10.0.4.15,49152,203.0.113.5,443,1420,850
+2026-11-09T03:13:22Z,Network:Firewall,ALLOW,10.0.2.55,50123,192.0.2.144,4444,8940020,12040
+2026-11-09T23:05:00Z,Network:Firewall,ALLOW,185.220.101.5,61002,10.0.1.10,3389,4500,3200
+2026-11-09T12:05:00Z,Network:Firewall,ALLOW,10.0.10.5,55432,10.0.10.20,1433,520,12400
