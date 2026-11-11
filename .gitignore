@@ -49,3 +49,6 @@ Thumbs.db
 .mtj.tmp/
 hs_err_pid*
 replay_pid*
+
+# Generated local CA and PostgreSQL TLS certificates (never commit private keys).
+/local-certs/

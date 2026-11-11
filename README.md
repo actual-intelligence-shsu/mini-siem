@@ -2,13 +2,15 @@
 
 Mini Security Information and Event Management system - COSC 4319 Software Engineering, Sam Houston State University.
 
-**Project status:** This repository is currently a folder scaffold, **not a runnable application**. The `.gitkeep` files let Git track otherwise-empty directories. Delete a `.gitkeep` file when you add real files to its directory.
+**Project status:** The application feature modules are still scaffolds. PostgreSQL, Flyway migrations, and local database utilities have been added, but this does **not** mean authentication, ingestion, detection, reporting, or the full application works yet. We still gotta do those.
 
 ## Important Docs
 
 - [User Requirements Specification](docs/user-requirements-specification.md)
 - [System Design](docs/system-design.md)
 - [Software Installation Guide](docs/software-installation-guide.md)
+- [Database Quickstart (start here)](docs/database-quickstart.md)
+- [Database Setup and Reference (optional)](docs/database-setup.md)
 - [Team Style and Implementation Guide](docs/team-style-guide.md)
 
 ## Tech Stack
@@ -60,20 +62,14 @@ These are the technologies selected in our System Design Document. The User Requ
 
 PostgreSQL is our database server. **We commit the files needed to create and use the database, not the live database itself.** Docker Compose will run PostgreSQL locally on each teammate's computer, using a Docker-managed volume to retain its data.
 
-For Lia and any other teammates working on the database:
+For teammates working on the database:
 
 1. **Schema changes:** Add numbered Flyway SQL migrations in `backend/src/main/resources/db/migration/`. For example, `V1__create_core_tables.sql` might create the first tables and foreign keys; `V2__add_event_indexes.sql` might add indexes. After a migration has been applied by teammates, create a new migration for further changes rather than rewriting the old one.
 2. **Local database startup:** Add `compose.yaml` at the **repository root**. Define a PostgreSQL service named `db` using a named Docker volume for persistent data. Add `.env.example` with placeholder local configuration values, never real passwords.
 3. **Backend connection:** Put Spring Boot datasource/Flyway configuration in `backend/src/main/resources/` when the Java backend is initialized. Read connection settings and passwords from environment variables, not committed credentials. Java entities, repositories, and database-related services live under the appropriate `backend/src/main/java/edu/shsu/minisiem/` feature packages.
 4. **Demo records and utilities:** Put fictional event and account-context inputs in `sample-data/`. Put reusable setup, seed, backup, or restore scripts in `scripts/` when needed. Add a short usage note to `docs/` if a script needs special instructions.
 
-For teammates who want to run the database (once `compose.yaml` and `.env.example` have been added):
-
-1. Install and start Docker Desktop, then clone or pull the repository.
-2. Make a local copy of `.env.example` called `.env` and fill in the documented local-only settings. Do not commit `.env`.
-3. From the repository root, run `docker compose up -d db`. This starts the PostgreSQL service when that configuration exists.
-4. After the Spring Boot backend and Flyway are configured, starting the backend will apply pending migrations. To inspect the database in DBeaver, connect using the host, port, database name, and login documented in the Compose setup. A `localhost` connection requires the Compose file to publish the database port locally.
-5. `docker compose down` stops the services without removing named volumes. **Do not use `docker compose down -v` casually:** it also removes the database volume and its saved data.
+For teammates who want to run the database: follow [Database Quickstart](docs/database-quickstart.md). It covers setup, startup, testing, backups, and shutting down. The optional [Database Setup and Reference](docs/database-setup.md) explains the tables, backend integration, and maintenance tasks.
 
 There is **no separate `database/` directory** because Flyway migrations already have a standard home inside the backend. Add a separate directory only if the team later has substantial database-only files that do not fit migrations, sample data, or scripts. The database server's actual data files and local backups must stay out of GitHub.
 
@@ -85,16 +81,14 @@ There is **no separate `database/` directory** because Flyway migrations already
 4. **Commit** your changes, **Push origin / Publish branch**, and open a **Pull Request** on GitHub.
 5. Check what you changed and run relevant checks before merging. **A second-person review is optional**, not required. Ask for help or review when changing shared APIs, database migrations, security, or anything you are unsure about. Fetch and pull updates regularly.
 
-## First Implementation Tasks
+## Next Implementation Tasks
 
-The build and startup files below **are not included yet**:
+1. Finish the backend integrations: access sessions and ingestion are implemented in the combined branch; detection, investigation, reporting, and administration are still in progress.
+2. Implement the React pages and shared REST API client, then connect them to the backend.
+3. Supply synthetic source-category fixtures and database acceptance tests for all eight rules and the documented 100k-event performance target.
+4. Implement browser-to-app HTTPS, the ADMIN-only backup/restore/retention API workflow, and complete end-to-end acceptance tests.
 
-1. Initialize Spring Boot in `backend/`, including `pom.xml`, a main application class in `edu.shsu.minisiem`, and initial Java tests. Include the **Maven Wrapper** (`mvnw`, `mvnw.cmd`, and `.mvn/wrapper/`). The wrapper lets teammates run the project's selected Maven version without separately installing Maven; on Windows, use `mvnw.cmd` from the backend folder.
-2. Initialize React + TypeScript + Vite in `frontend/`, including `package.json`, `package-lock.json`, and `src/App.tsx`.
-3. Add root-level `compose.yaml` and `.env.example`, as described in the database section.
-4. Add SQL migrations, synthetic sample records, tests, and documented HTTPS and backup/restore workflows.
-
-Until those tasks are complete, **Docker Compose startup, npm installs, and Maven builds are not expected to work** on this scaffold. Add new files in the existing directories instead of creating another nested `backend/` or `frontend/` folder.
+The database layer has migrations and local startup/testing tools. The backend now includes ingestion and access code; the React pages and several later-stage backend modules still need to be connected. See [Access Development](docs/access-development.md) and [Ingestion Development](docs/ingestion-development.md) for details.
 
 ## Safety Reminders
 

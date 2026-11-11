@@ -64,6 +64,8 @@ public class RateLimiting extends OncePerRequestFilter {
 
     private synchronized boolean checkLimit(
         String key, int limit, long now, HttpServletResponse response) throws IOException{
+        // Keep the in-memory list bounded as old rate-limit windows expire.
+        requests.removeIf(entry -> now - entry.start >= time);
         IP ip= null;
 
         for (IP ip1 : requests) {
@@ -76,10 +78,9 @@ public class RateLimiting extends OncePerRequestFilter {
         if (ip == null) {
             ip = new IP(key, now, 1);
             requests.add(ip);
-        }else if (now - ip.start >= time){
-            ip.start = now;
-            ip.count = 1;
-        }else{ip.count++;}
+        } else {
+            ip.count++;
+        }
 
 
         if (ip.count > limit) {
@@ -91,7 +92,7 @@ public class RateLimiting extends OncePerRequestFilter {
             response.setContentType("application/json");
 
             response.getWriter().write(
-                "{\"error\":\"Too Many Request\"}"
+                "{\"error\":\"Too Many Requests\"}"
             );
             return false;
 

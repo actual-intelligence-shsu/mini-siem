@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
 @Entity
-@Table(name = "usercredential", schema="public")
+@Table(name = "user_credential", schema = "public")
 
 public class UserCredential {
 
@@ -16,7 +16,7 @@ public class UserCredential {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String password_hash;
 
-    @Column(name = "hash_update_at", nullable = false)
+    @Column(name = "hash_updated_at", nullable = false)
     private OffsetDateTime hash_updated_at;
 
     protected UserCredential() {
