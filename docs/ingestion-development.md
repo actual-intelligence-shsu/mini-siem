@@ -2,7 +2,7 @@
 
 This guide explains the part of Mini-SIEM that brings security logs into our database. You don't need to know how the whole backend works to follow it! If you're setting up the project for the first time, start with [Database Quickstart](database-quickstart.md).
 
-**Current status:** The ingestion code was tested locally on November 10, 2026 (13 tests passed before access was integrated). This combined branch also contains the access implementation. New access and HTTP integration tests have been added, but the combined version still needs a local full test run before merging. Detection, auditing, and a frontend upload screen are still separate pieces. :3
+**Current status:** The ingestion code is in place and its automated tests passed locally on November 10, 2026 (13 tests across the backend, with no failures). Some connections to other features are still waiting on those features to be merged. That's expected at this stage tho :3
 
 ## What ingestion does
 
@@ -105,7 +105,7 @@ curl -i \
   http://localhost:8080/api/v1/admin/ingest
 ```
 
-**Without signing in, `401 Unauthorized` is the expected response.** It means the route refuses an upload from an anonymous visitor. This request does not import the file. To perform a successful upload, sign in as an active administrator, include the CSRF token and session cookies, and use an existing enabled source ID. See [Access and Sign-in Guide](access-development.md) for a working example.
+**For now, `401 Unauthorized` is the expected response.** It means the route exists and refuses an upload from someone who hasn't signed in. This request does not actually import the file. `sourceId=1` is only a placeholder in this example; a future successful upload will need the ID of a real enabled source.
 
 A `403 Forbidden` means the request has a user identity but isn't authorized as an active administrator. A `404 Not Found` on this route, especially after updating files, can mean an older backend is still running on port 8080. Stop the old Java process and start the updated backend. A disabled or missing source can also produce a 404 **after** a request passes authentication.
 
@@ -117,11 +117,12 @@ When the login integration is available, the intended upload is `POST /api/v1/ad
 
 The notes below describe **what exists in the repository snapshot used for this feature**. Teammates may already be working on newer code in their own branches. Nothing here is meant as surprise homework or a request to rewrite someone else's feature!
 
-**Sign-in and access control**
+**Hudson - sign-in and access control**
 
-- **Exists in this combined branch:** Session-based sign-in and sign-out, `ADMIN`/`ANALYST` checks, password verification, and CSRF protection. Ingestion can use the signed-in administrator's username.
-- **Still needed:** Run the new combined tests locally, hook up the React login page, and check the final HTTPS setup.
-- **How to connect:** See [Access and Sign-in Guide](access-development.md) for endpoints and a manual upload example. The ingestion upload is already restricted to active administrators. We'll review and fix any integration mismatches as the other pieces come together.
+- **Exists now:** The ingestion controller checks for a signed-in user with the `ADMIN` role. The service also checks that `app_user` contains an active administrator with the same username.
+- **Not in this snapshot yet:** The actual sign-in/session implementation that supplies that user identity and role to HTTP requests. Because of this, anonymous uploads currently get 401.
+- **Needed for a real upload:** After the access module is merged, the controller must recognize the signed-in administrator. Its current check uses the servlet user principal's name and `isUserInRole("ADMIN")`.
+- **Who handles the connection:** **I'll review and adapt the ingestion side** to Hudson's finished access code and test the roles. Hudson doesn't need to change his implementation just because this document describes the current expectation; I'll coordinate if anything needs agreement.
 
 **William - audit logging**
 
@@ -140,7 +141,7 @@ The notes below describe **what exists in the repository snapshot used for this 
 **Detection, administration, and frontend - remaining project connections**
 
 - **Detection engine:** The database has eight seeded **rule definitions**, but the Java rule-processing engine and automatic alert creation aren't included in this snapshot. The remaining implementation must check accepted events (including the relevant earlier time windows), create alerts and event-evidence links, and mark batches complete after processing. **I'll handle the ingestion-side hookup and review any mismatches** when that feature is ready. This document doesn't assign the detection engine to anyone...and I'll probs do it tomorrow or smth unless any of yall grab it first :3
-- **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. For local testing, an administrator and source can be added directly to PostgreSQL using the steps in [Access and Sign-in Guide](access-development.md). A user-registration or source-admin UI is not present yet.
+- **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. The application still needs a way to create an active administrator and enabled sources before real uploads can work. **I'll help review and fix the ingestion integration** once the administration/access pieces are available.
 - **Frontend:** There's no finished upload screen connected to this endpoint in the snapshot. A future administrator-facing screen can send the same `sourceId` and `file` fields. **I'll check and fix the ingestion API side** when the frontend is hooked up.
 - **Other acceptance work:** Project-required HTTP rate limiting (429), HTTPS for the application, and the 10,000-event import **plus detection** performance check still need system-level integration/testing. These are not complete just because ingestion's unit tests pass. The current Java code limits uploads to **50 MB**, **20,000 lines**, and **65,536 characters per line**. Oversized lines are rejected individually; a file over the upload limit or row-count limit is rejected as a whole.
 

@@ -83,12 +83,12 @@ There is **no separate `database/` directory** because Flyway migrations already
 
 ## Next Implementation Tasks
 
-1. Finish the backend integrations: access sessions and ingestion are implemented in the combined branch; detection, investigation, reporting, and administration are still in progress.
+1. Implement backend access, ingestion, detection, investigation, reporting, and administration services/controllers in their existing packages.
 2. Implement the React pages and shared REST API client, then connect them to the backend.
 3. Supply synthetic source-category fixtures and database acceptance tests for all eight rules and the documented 100k-event performance target.
 4. Implement browser-to-app HTTPS, the ADMIN-only backup/restore/retention API workflow, and complete end-to-end acceptance tests.
 
-The database layer has migrations and local startup/testing tools. The backend now includes ingestion and access code; the React pages and several later-stage backend modules still need to be connected. See [Access Development](docs/access-development.md) and [Ingestion Development](docs/ingestion-development.md) for details.
+The database layer now has migrations and local startup/testing tools, but the current backend/frontend feature modules remain scaffolds.
 
 ## Safety Reminders
 
