@@ -1,0 +1,4 @@
+{"timestamp":"2026-11-09T14:22:15Z","event_type":"NETWORK_CONNECTION","outcome":"ALLOW","src_ip":"10.0.4.15","src_port":49152,"dst_ip":"203.0.113.5","dst_port":443,"bytes_sent":1420,"bytes_received":850,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-09T03:13:22Z","event_type":"NETWORK_CONNECTION","outcome":"ALLOW","src_ip":"10.0.2.55","src_port":50123,"dst_ip":"192.0.2.144","dst_port":4444,"bytes_sent":8940020,"bytes_received":12040,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-09T23:05:00Z","event_type":"NETWORK_CONNECTION","outcome":"ALLOW","src_ip":"185.220.101.5","src_port":61002,"dst_ip":"10.0.1.10","dst_port":3389,"bytes_sent":4500,"bytes_received":3200,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-09T12:05:00Z","event_type":"NETWORK_CONNECTION","outcome":"ALLOW","src_ip":"10.0.10.5","src_port":55432,"dst_ip":"10.0.10.20","dst_port":1433,"bytes_sent":520,"bytes_received":12400,"log_source":"Network:Firewall"}
