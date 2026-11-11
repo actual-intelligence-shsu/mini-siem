@@ -1,0 +1,9 @@
+{"timestamp":"2026-11-09T23:01:05Z","event_type":"LOGIN","outcome":"FAILURE","account_key":"ltob","src_ip":"185.220.101.5","log_source":"WinEvtLog:Security","windows_event_id":4625,"logon_type":3}
+{"timestamp":"2026-11-09T23:01:12Z","event_type":"LOGIN","outcome":"FAILURE","account_key":"bbee","src_ip":"185.220.101.5","log_source":"WinEvtLog:Security","windows_event_id":4625,"logon_type":3}
+{"timestamp":"2026-11-09T23:01:18Z","event_type":"LOGIN","outcome":"FAILURE","account_key":"ebarb","src_ip":"185.220.101.5","log_source":"WinEvtLog:Security","windows_event_id":4625,"logon_type":3}
+{"timestamp":"2026-11-09T23:01:25Z","event_type":"LOGIN","outcome":"FAILURE","account_key":"Ui_backup","src_ip":"185.220.101.5","log_source":"WinEvtLog:Security","windows_event_id":4625,"logon_type":3}
+{"timestamp":"2026-11-09T23:01:40Z","event_type":"LOGIN","outcome":"SUCCESS","account_key":"ltob","src_ip":"185.220.101.5","log_source":"WinEvtLog:Security","windows_event_id":4624,"logon_type":3}
+{"timestamp":"2026-11-09T18:45:00Z","event_type":"LOGIN","outcome":"SUCCESS","account_key":"bbee","src_ip":"10.0.12.84","log_source":"WinEvtLog:Security","windows_event_id":4624,"logon_type":3}
+{"timestamp":"2026-11-09T19:12:10Z","event_type":"LOGIN","outcome":"SUCCESS","account_key":"rree","src_ip":"192.168.1.150","log_source":"WinEvtLog:Security","windows_event_id":4624,"logon_type":2}
+{"timestamp":"2026-11-09T08:15:22Z","event_type":"LOGIN","outcome":"SUCCESS","account_key":"ebarb","src_ip":"10.0.4.15","log_source":"WinEvtLog:Security","windows_event_id":4624,"logon_type":2}
+{"timestamp":"2026-11-09T12:00:00Z","event_type":"LOGIN","outcome":"SUCCESS","account_key":"Ui_backup","src_ip":"10.0.10.5","log_source":"WinEvtLog:Security","windows_event_id":4624,"logon_type":3}
