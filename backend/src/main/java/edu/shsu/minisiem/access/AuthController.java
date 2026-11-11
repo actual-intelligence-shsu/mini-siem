@@ -2,6 +2,7 @@ package edu.shsu.minisiem.access;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.web.csrf.CsrfToken;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,6 +25,17 @@ public class AuthController{
     }
 
 
+
+    // Call this before login and again after login to get a current CSRF token.
+    // The browser must send it as the X-XSRF-TOKEN header on POST requests.
+    @GetMapping("/csrf")
+    public CsrfResponse csrf(HttpServletRequest request) {
+        CsrfToken token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+        if (token == null) {
+            throw new IllegalStateException("CSRF protection is unavailable");
+        }
+        return new CsrfResponse(token.getHeaderName(), token.getToken());
+    }
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
@@ -54,6 +66,13 @@ public class AuthController{
     }
 
 
+    // Lets React recover the current user after refreshing the page.
+    @GetMapping("/me")
+    public LoginResponse me(@AuthenticationPrincipal UserPrincipal user) {
+        AppUser currentUser = accessPolicy.currentUser(user);
+        return new LoginResponse(currentUser.getUserId(), currentUser.getUsername(), currentUser.getRole());
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
         @AuthenticationPrincipal UserPrincipal user,
@@ -70,6 +89,8 @@ public class AuthController{
 
         return ResponseEntity.noContent().build();
     }
+
+    public record CsrfResponse(String headerName, String token) {}
 
     public record LoginRequest(String username, String password) {}
 

@@ -11,6 +11,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
@@ -42,8 +43,9 @@ public class Config{
         http
 
             .csrf(csrf -> csrf
-                .spa()
                 .csrfTokenRepository(csrfTokenRepository)
+                // JSON API: the unmasked token from GET /session/csrf is sent as a header.
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
             )
 
             .securityContext(context -> context
@@ -68,10 +70,9 @@ public class Config{
 
 
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/v1/session/login"
-                ).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/session/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/session/csrf").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/session/me").authenticated()
 
                 .requestMatchers(
                     HttpMethod.POST,

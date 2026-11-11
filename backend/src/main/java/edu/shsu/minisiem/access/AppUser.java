@@ -5,7 +5,7 @@ import java.time.OffsetDateTime;
 
 //Initilize both the entity (User) and where the table is.
 @Entity
-@Table(name="appuser" , schema = "public")
+@Table(name = "app_user", schema = "public")
 
 
 public class AppUser{
@@ -32,7 +32,7 @@ public class AppUser{
 
     @Version
     @Column(name="row_version", nullable = false)
-    private Integer row_version;
+    private Integer row_version = 1;
 
 
     protected AppUser() {

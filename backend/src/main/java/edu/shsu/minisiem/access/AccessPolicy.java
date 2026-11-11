@@ -29,8 +29,12 @@ public class AccessPolicy {
         }
     }
 
+    public AppUser currentUser(UserPrincipal user) {
+        return requireAuthenticated(user);
+    }
+
     private AppUser requireAuthenticated(UserPrincipal user) {
-        if (user == null) {
+        if (user == null || user.userId() == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                 "Authentication Required");
         }
