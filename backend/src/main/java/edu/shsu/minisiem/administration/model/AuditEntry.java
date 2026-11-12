@@ -1,82 +1,78 @@
-//Audit Entry Table
-
 package edu.shsu.minisiem.administration.model;
 
-import jakarta.persistence.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import java.time.OffsetDateTime;
-import java.util.UUID;
+import java.time.ZoneOffset;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnTransformer;
 
+/** William's append-only audit record, mapped to the existing Flyway audit_entry table. */
 @Entity
 @Table(name = "audit_entry")
 public class AuditEntry {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "audit_id")
-    private long auditId;
+    private Long auditId;
 
+    // Null is intentional for an unsuccessful login with an unknown username.
     @Column(name = "actor_user_id")
-    private long actorUserId;
+    private Long actorUserId;
 
-    @Column(name = "actor_name_at_time", nullable = false)
+    @Column(name = "actor_name_at_time", nullable = false, length = 100)
     private String actorNameAtTime;
 
-    @Column(name = "action", nullable = false)
+    @Column(name = "action", nullable = false, length = 100)
     private String action;
 
-    @Column(name = "target_type")
+    @Column(name = "target_type", nullable = false, length = 100)
     private String targetType;
 
-    @Column(name= "target_Id")
+    @Column(name = "target_id", nullable = false, length = 100)
     private String targetId;
 
     @Column(name = "occurred_at", nullable = false)
     private OffsetDateTime occurredAt;
 
-    @Column(name = "outcome", nullable = false)
+    @Column(name = "outcome", nullable = false, length = 20)
     private String outcome;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    // Keep William's String-based API. PostgreSQL needs the parameter cast to jsonb;
+    // the service validates that the supplied JSON is an object before saving.
+    @ColumnTransformer(write = "CAST(? AS jsonb)")
     @Column(name = "details_json", columnDefinition = "jsonb")
     private String detailsJson;
 
-    // Default no-args constructor required by JPA
-    public AuditEntry() {}
+    protected AuditEntry() { } // JPA
 
-    // 7-argument constructor (called by AuditService)
-    public AuditEntry(long actorUserId, String actorNameAtTime, String action, String targetType, String targetId, OffsetDateTime occurredAt, String outcome, String detailsJson) {
+    public AuditEntry(Long actorUserId, String actorNameAtTime, String action,
+                      String targetType, String targetId, OffsetDateTime occurredAt,
+                      String outcome, String detailsJson) {
         this.actorUserId = actorUserId;
         this.actorNameAtTime = actorNameAtTime;
         this.action = action;
         this.targetType = targetType;
         this.targetId = targetId;
-        this.occurredAt = occurredAt != null ? occurredAt : OffsetDateTime.now();
+        this.occurredAt = occurredAt != null ? occurredAt : OffsetDateTime.now(ZoneOffset.UTC);
         this.outcome = outcome;
         this.detailsJson = detailsJson;
     }
 
-    // 6-argument alternative constructor
-    public AuditEntry(long actorUserId, String actorNameAtTime, String action,
+    public AuditEntry(Long actorUserId, String actorNameAtTime, String action,
                       String targetType, String targetId, String outcome, String detailsJson) {
-        this.actorUserId = actorUserId;
-        this.actorNameAtTime = actorNameAtTime;
-        this.action = action;
-        this.targetType = targetType;
-        this.targetId = targetId;
-        this.occurredAt = OffsetDateTime.now();
-        this.outcome = outcome;
-        this.detailsJson = detailsJson;
+        this(actorUserId, actorNameAtTime, action, targetType, targetId, null, outcome, detailsJson);
     }
 
-    public long getAuditId() { return auditId; }
-    public long getActorUserId() { return actorUserId; }
+    public Long getAuditId() { return auditId; }
+    public Long getActorUserId() { return actorUserId; }
     public String getActorNameAtTime() { return actorNameAtTime; }
     public String getAction() { return action; }
     public String getTargetType() { return targetType; }
-    public String getTargetId() {return targetId; }
+    public String getTargetId() { return targetId; }
     public OffsetDateTime getOccurredAt() { return occurredAt; }
     public String getOutcome() { return outcome; }
     public String getDetailsJson() { return detailsJson; }

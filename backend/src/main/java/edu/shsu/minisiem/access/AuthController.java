@@ -1,10 +1,12 @@
 package edu.shsu.minisiem.access;
 
+import edu.shsu.minisiem.administration.service.AuditService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.web.csrf.CsrfToken;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,12 +18,14 @@ public class AuthController{
     private final AuthService authService;
     private final SessionService sessionService;
     private final AccessPolicy accessPolicy;
+    private final AuditService auditService;
 
-    public AuthController(AuthService authService, SessionService sessionService, AccessPolicy accessPolicy){
+    public AuthController(AuthService authService, SessionService sessionService, AccessPolicy accessPolicy, AuditService auditService){
 
         this.authService = authService;
         this.sessionService = sessionService;
         this.accessPolicy = accessPolicy;
+        this.auditService = auditService;
     }
 
 
@@ -52,9 +56,18 @@ public class AuthController{
         }
 
 
-        UserPrincipal user = authService.authenticate(username, password);
+        UserPrincipal user;
+        try {
+            user = authService.authenticate(username, password);
+        } catch (ResponseStatusException rejected) {
+            // No password, credential hash, or session cookie goes in the audit trail.
+            // An unknown/bad username has no trusted user ID to reference.
+            auditService.logAction(null, username, "LOGIN", "SESSION", "login", null, "FAILURE", null);
+            throw rejected;
+        }
 
         sessionService.createSession(user, request, response);
+        auditService.logAction(user.userId(), user.username(), "LOGIN", "SESSION", "login", null, "SUCCESS", null);
 
         return ResponseEntity.ok(
             new LoginResponse(
@@ -86,6 +99,7 @@ public class AuthController{
             request,
             response
         );
+        auditService.logAction(user.userId(), user.username(), "LOGOUT", "SESSION", "logout", null, "SUCCESS", null);
 
         return ResponseEntity.noContent().build();
     }

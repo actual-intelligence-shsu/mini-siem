@@ -1,72 +1,80 @@
 package edu.shsu.minisiem.administration;
 
-import edu.shsu.minisiem.access.AppUser;
-import edu.shsu.minisiem.administration.model.AuditEntry;
 import edu.shsu.minisiem.administration.repository.AuditRepository;
 import edu.shsu.minisiem.administration.service.AuditService;
-import edu.shsu.minisiem.access.AppUserStorage;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataAccessException;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.time.OffsetDateTime;
-import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.*;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
+/** William's original save-audit-row test, made to verify a real PostgreSQL commit. */
 @SpringBootTest
-@Transactional
-public class AuditServiceIntegrationTest {
-
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        // Force PostgreSQL to bypass the local certificate file requirement during tests
-        registry.add("spring.datasource.url", () -> "jdbc:postgresql://localhost:5432/minisiem?sslmode=prefer");
-    }
-
-    @Autowired
-    private AuditService auditService;
-
-    @Autowired
-    private AuditRepository auditRepository;
-
-    @Autowired
-    private AppUserStorage userRepository;
+class AuditServiceIntegrationTest {
+    @Autowired private AuditService auditService;
+    @Autowired private AuditRepository auditRepository;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private JsonMapper json;
 
     @Test
-    public void testLogActionSuccessfullySavesAuditEntry() {
-        // Given
-        AppUser testUser = new AppUser("admin_user", "ADMIN");
-        testUser = userRepository.save(testUser);
-        userRepository.flush();
-        long actorUserId = testUser.getUserId();
-        String actorUsername = "admin_user";
-        String action = "CONFIG_UPDATE";
-        String targetType = "RuleSetting";
-        String targetId = "DET-01";
-        OffsetDateTime occurredAt =  OffsetDateTime.now();
-        String outcome = "SUCCESS";
-        String detailsJson = "{\"setting\": \"threshold\", \"value\": 5}";
+    void testLogActionSuccessfullySavesAuditEntry() {
+        String username = "audit_admin_" + UUID.randomUUID().toString().substring(0, 8);
+        long userId = jdbc.queryForObject(
+                "INSERT INTO app_user(username, role) VALUES (?, 'ADMIN') RETURNING user_id",
+                Long.class, username);
+        try {
+            OffsetDateTime when = OffsetDateTime.now(ZoneOffset.UTC).withNano(0);
+            auditService.logAction(userId, username, "CONFIG_UPDATE", "RuleSetting",
+                    "DET-01", when, "SUCCESS", "{\"setting\":\"threshold\",\"value\":5}");
+            var saved = auditRepository.findAll().stream()
+                    .filter(a -> username.equals(a.getActorNameAtTime()))
+                    .findFirst().orElseThrow();
+            assertNotNull(saved.getAuditId());
+            assertEquals(userId, saved.getActorUserId());
+            assertEquals("CONFIG_UPDATE", saved.getAction());
+            assertEquals("RuleSetting", saved.getTargetType());
+            assertEquals("DET-01", saved.getTargetId());
+            assertEquals(when.toInstant(), saved.getOccurredAt().toInstant());
+            assertEquals("SUCCESS", saved.getOutcome());
+            assertEquals(5, json.readTree(saved.getDetailsJson()).path("value").asInt());
+            assertEquals("object", jdbc.queryForObject(
+                    "SELECT jsonb_typeof(details_json) FROM audit_entry WHERE audit_id=?",
+                    String.class, saved.getAuditId()));
+            // Flyway V4 prevents editing historical audit evidence.
+            assertThrows(DataAccessException.class, () -> jdbc.update(
+                    "UPDATE audit_entry SET action='TAMPERED' WHERE audit_id=?", saved.getAuditId()));
+        } finally {
+            jdbc.update("DELETE FROM audit_entry WHERE actor_user_id=?", userId);
+            jdbc.update("DELETE FROM app_user WHERE user_id=?", userId);
+        }
+    }
 
-        // When (Use this when creating new audit log)
-        auditService.logAction(actorUserId, actorUsername, action, targetType, targetId, occurredAt, outcome, detailsJson);
+    @Test
+    void failedLoginCanBeLoggedWithoutAnExistingUserId() {
+        String missing = "nonexistent_" + UUID.randomUUID().toString().substring(0, 8);
+        try {
+            auditService.logAction(null, missing, "LOGIN", "SESSION", "login", null, "FAILURE", null);
+            var row = auditRepository.findAll().stream()
+                    .filter(a -> missing.equals(a.getActorNameAtTime()))
+                    .findFirst().orElseThrow();
+            assertNull(row.getActorUserId());
+            assertEquals("FAILURE", row.getOutcome());
+        } finally {
+            jdbc.update("DELETE FROM audit_entry WHERE actor_name_at_time=?", missing);
+        }
+    }
 
-        // Then (used to gather the logs)
-        var entries = auditRepository.findAll();
-        assertThat(entries).isNotEmpty();
-        //get the individual entry
-        AuditEntry savedEntry = entries.get(entries.size() - 1);
-
-        //Confirming the information is correct
-        assertThat(savedEntry.getActorNameAtTime()).isEqualTo(actorUsername);
-        assertThat(savedEntry.getAction()).isEqualTo(action);
-        assertThat(savedEntry.getTargetType()).isEqualTo(targetType);
-        assertThat(savedEntry.getTargetId()).isEqualTo(targetId);
-        assertThat(savedEntry.getOccurredAt()).isEqualTo(occurredAt);
-        assertThat(savedEntry.getOutcome()).isEqualTo(outcome);
-        assertThat(savedEntry.getDetailsJson()).isEqualTo(detailsJson);
+    @Test
+    void rejectsNonObjectJsonBeforeWritingToDatabase() {
+        assertThrows(IllegalArgumentException.class, () -> auditService.logAction(
+                null, "unknown", "LOGIN", "SESSION", "login", null, "FAILURE", "[1,2]"));
+        assertThrows(IllegalArgumentException.class, () -> auditService.logAction(
+                null, "unknown", "LOGIN", "SESSION", "login", null, "FAILURE", "not-json"));
     }
 }
