@@ -50,10 +50,17 @@ class SessionHttpIntegrationTests {
             assertEquals(200, upload.statusCode(), upload.body());
             assertTrue(upload.body().contains("\"accepted\":1"), upload.body());
 
+            HttpResponse<String> auditList = get(client, "/api/v1/admin/audit?actor=" + username);
+            assertEquals(200, auditList.statusCode(), auditList.body());
+            assertTrue(auditList.body().contains("IMPORT_EVENTS"), auditList.body());
+
             token = csrf(client);
             HttpResponse<String> logout = postJson(client, "/api/v1/session/logout", "{}", token);
             assertEquals(204, logout.statusCode(), logout.body());
             assertEquals(401, get(client, "/api/v1/session/me").statusCode());
+            assertEquals(3, jdbc.queryForObject(
+                    "SELECT count(*) FROM audit_entry WHERE actor_user_id=? AND action IN ('LOGIN','IMPORT_EVENTS','LOGOUT')",
+                    Integer.class, userId).intValue());
         } finally {
             // The HTTP server uses separate transactions, so remove this test's records.
             jdbc.update("DELETE FROM rejected_record WHERE batch_id IN (SELECT batch_id FROM import_batch WHERE source_id=?)", sourceId);
@@ -73,11 +80,28 @@ class SessionHttpIntegrationTests {
             String token = csrf(client);
             assertEquals(200, login(client, username, "local-test-password", token).statusCode());
             assertTrue(get(client, "/api/v1/session/me").body().contains("ANALYST"));
+            assertEquals(403, get(client, "/api/v1/admin/audit").statusCode());
             token = csrf(client);
             HttpResponse<String> denied = upload(client, 1, "{}\n", token);
             assertEquals(403, denied.statusCode(), denied.body());
         } finally {
             deleteUser(userId);
+        }
+    }
+
+
+    @Test
+    void failedLoginIsAuditedWithoutAUserId() throws Exception {
+        String username = "invalid_login_" + UUID.randomUUID().toString().substring(0, 8);
+        try {
+            HttpClient client = newClient();
+            String token = csrf(client);
+            assertEquals(401, login(client, username, "wrong-password", token).statusCode());
+            assertEquals(1, jdbc.queryForObject(
+                    "SELECT count(*) FROM audit_entry WHERE actor_name_at_time=? AND actor_user_id IS NULL AND action='LOGIN' AND outcome='FAILURE'",
+                    Integer.class, username).intValue());
+        } finally {
+            jdbc.update("DELETE FROM audit_entry WHERE actor_name_at_time=?", username);
         }
     }
 
@@ -91,6 +115,7 @@ class SessionHttpIntegrationTests {
     }
 
     private void deleteUser(long id) {
+        jdbc.update("DELETE FROM audit_entry WHERE actor_user_id=?", id);
         jdbc.update("DELETE FROM user_credential WHERE user_id=?", id);
         jdbc.update("DELETE FROM app_user WHERE user_id=?", id);
     }
