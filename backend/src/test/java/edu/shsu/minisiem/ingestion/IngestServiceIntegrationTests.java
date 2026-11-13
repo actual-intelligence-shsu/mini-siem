@@ -38,8 +38,9 @@ class IngestServiceIntegrationTests {
         assertEquals(2, first.rejectedRows().getFirst().rowNumber());
         assertEquals("Invalid JSON", first.rejectedRows().getFirst().reason());
         assertEquals(1, first.duplicates());
-        assertEquals("PENDING", first.detectionStatus());
-        assertEquals("PROCESSING", jdbc.queryForObject("SELECT status FROM import_batch WHERE batch_id=?", String.class, first.batchId()));
+        assertEquals("COMPLETED", first.detectionStatus());
+        assertEquals(1, first.alerts()); // DET-03: the account was terminated
+        assertEquals("COMPLETED", jdbc.queryForObject("SELECT status FROM import_batch WHERE batch_id=?", String.class, first.batchId()));
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM event WHERE batch_id=?", Integer.class, first.batchId()).intValue());
         assertEquals(revisionId, jdbc.queryForObject("SELECT context_revision_id FROM event WHERE batch_id=?", Long.class, first.batchId()).longValue());
         assertEquals("Invalid JSON", jdbc.queryForObject("SELECT reason FROM rejected_record WHERE batch_id=?", String.class, first.batchId()));
