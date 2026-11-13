@@ -31,11 +31,11 @@ Important details:
 ## How to use the files in the app
 
 1. Start PostgreSQL and Spring Boot using the repository's database and access setup guides.
-2. Have an active Mini-SIEM **administrator login** and create enabled `source` records with categories `IAM`, `FIREWALL`, and `WINDOWS`. **No such sources are seeded by default.** Each file is uploaded using the source ID for its matching category.
+2. Have an active Mini-SIEM **administrator login** and create enabled `source` records with categories `IAM`, `FIREWALL`, and `WINDOWS` using `POST /api/v1/admin/sources`. **No such sources are seeded by default.** Each file is uploaded using the source ID for its matching category.
 3. Sign in as the administrator and upload the JSONL file to `POST /api/v1/admin/ingest`, passing multipart fields `sourceId` and `file` (with the session and CSRF token required by our access module). See `docs/access-development.md` and `docs/ingestion-development.md` for instructions.
-4. The account CSV can be loaded into `account` and `account_context_revision` through a separate future fixture/setup process. **There is no account-context CSV import endpoint yet.** Until those account records exist, the event importer still accepts the JSONL data, but it cannot attach a matching database account/context revision.
+4. **NEW admin setup step:** Upload `Test Account Records.csv` using `POST /api/v1/admin/context/import` BEFORE importing event JSONL. The new account-context importer handles Brady's 25 rows, keeps history, and skips unchanged reimports. See [`docs/administration-development.md`](../docs/administration-development.md) for the beginner-friendly walkthrough. If events were already saved, reuploading identical records won't rewrite their context links.
 
-**Detection is still a separate step!! (and im gonna do it next rn)** Importing one of these files does not automatically generate an alert until the detection engine is connected. For example, the two successful logins from terminated accounts (`bbee` and `rree`) will make good tests for DET-03 after account context and detection are loaded. Other rules need additional samples; four failed logins across different accounts do not demonstrate the DET-01 threshold of five failed logins for one account in 10 minutes.
+**Detection is connected now!!** The eight rules run during new JSONL event imports. For example, successful logins from terminated accounts (`bbee` and `rree`) can trigger DET-03 once the context CSV is loaded *first*. Other rules need additional samples; four failed logins across different accounts do not demonstrate the DET-01 threshold of five failed logins for one account in 10 minutes. big thank u Brady :3
 
 ## Test data safety
 
