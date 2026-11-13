@@ -127,21 +127,20 @@ The notes below describe **what exists in the repository snapshot used for this 
 **William - audit logging**
 
 - **Exists now:** The database already has an `audit_entry` table. Ingestion saves upload batches and events.
-- **Not connected yet:** Ingestion does **not** currently call a shared `AuditService`, and that service isn't present in the snapshot this work started from. The exact shared method signature has not been agreed on here.
-- **Needed later:** When the audit service is available, record the upload action, which administrator performed it, and the result, without putting passwords or unnecessary sensitive data in audit details.
+- **Connected now:** William's `AuditService` records completed `IMPORT_EVENTS` actions, which admin did the upload, and accepted/rejected/duplicate/alerts counts. The original section here described an older snapshot before his branch was merged; thank you William!! :3
 - **Who handles the connection:** **I'll review William's actual service when it is available and add the ingestion call.** William doesn't have to guess what arguments my code wants or change his work preemptively.
 
 **Brady - example account data and security logs**
 
 - **Exists now:** There are small fictional JSONL files in `sample-data/events/`. Ingestion can match an event's `account_key` to account records **if those records have already been saved**.
-- **Not connected yet:** Brady's account-context CSV is separate from the event JSONL importer. This snapshot doesn't include an account-context CSV upload endpoint or automatic CSV-to-database loading.
+- **Now connected:** Brady's account-context CSV remains separate from event JSONL, but admins can load it with `POST /api/v1/admin/context/import`. Load context before event files for clean identity links. See `docs/administration-development.md` for the actual steps.
 - **Helpful for testing:** Security logs should reuse the exact `account_key` values from the account data so the two datasets can be linked. For example, a login from a terminated account makes a useful future detection test.
 - **Who handles the connection:** **I'll review the datasets and take care of ingestion-side mismatches or integration fixes** as we put the pieces together. Brady can focus on making realistic, consistent sample data.
 
 **Detection, administration, and frontend - remaining project connections**
 
-- **Detection engine:** DET-01 through DET-08 are now evaluated during ingestion, alerts and evidence are saved, and batches finish `COMPLETED`. The logic and limitations are explained in `docs/detection-development.md`. I did the ingestion-side hookup; future alert tuning, perf benchmarks, and account-context import work still need love :3
-- **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. The application still needs a way to create an active administrator and enabled sources before real uploads can work. **I'll help review and fix the ingestion integration** once the administration/access pieces are available.
+- **Detection engine:** DET-01 through DET-08 are now evaluated during ingestion, alerts and evidence are saved, and batches finish `COMPLETED`. The logic and limitations are explained in `docs/detection-development.md`. I did the ingestion-side hookup; future alert tuning and perf benchmarks still need love. Account-context CSV loading finally has its own admin API now! :3
+- **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. The new admin API can create users and sources after the very first local administrator is bootstrapped. **I'll help review and fix the ingestion integration** once the administration/access pieces are available.
 - **Frontend:** There's no finished upload screen connected to this endpoint in the snapshot. A future administrator-facing screen can send the same `sourceId` and `file` fields. **I'll check and fix the ingestion API side** when the frontend is hooked up.
 - **Other acceptance work:** Project-required HTTP rate limiting (429), HTTPS for the application, and the 10,000-event import **plus detection** performance check still need system-level integration/testing. These are not complete just because ingestion's unit tests pass. The current Java code limits uploads to **50 MB**, **20,000 lines**, and **65,536 characters per line**. Oversized lines are rejected individually; a file over the upload limit or row-count limit is rejected as a whole.
 
