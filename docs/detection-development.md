@@ -114,17 +114,17 @@ The automated tests check each rule's positive and below-threshold example, a fi
 There are eight pairs in `sample-data/detections/positive/` and `sample-data/detections/control/`, explained in `sample-data/detections/README.md`.
 
 1. Ensure an admin application user exists and sign in (Hudson's access system).
-2. Create and enable a `source` row with the correct category (`IAM`, `MFA`, `WINDOWS`, `FIREWALL`, `DNS`) for the file. Source IDs are local database-generated numbers, not hard-coded values. A source can be created via SQL until a source-management page exists.
+2. Create and enable a `source` row with the correct category (`IAM`, `MFA`, `WINDOWS`, `FIREWALL`, `DNS`) for the file. Source IDs are local database-generated numbers, not hard-coded values. You can now create the source with `POST /api/v1/admin/sources` (see `administration-development.md`); no frontend management page is connected yet.
 3. Upload the matching JSONL file via the admin ingestion route with session cookie and CSRF header. The API is multipart: fields `sourceId` (number) and `file` (JSONL upload).
 4. Open `GET /api/v1/alerts`, or filter by the rule ID and click through to the evidence.
 5. Compare positive and control files. **Use a separate source or a clean test database** for independent threshold comparisons, because the rule engine can legitimately combine events from more than one upload. This is a SIEM after all, it kinda just mashes everything together to figure out if there's security issues :3
 
-For DET-03, a mere JSONL account name does not prove an employee is terminated. You must first create an `account` plus `account_context_revision` with status `TERMINATED` and an effective timestamp before now for account key `det03-terminated`. Brady's employee-context CSV is not automatically imported into PostgreSQL yet; a proper account-context management feature is still needed and ill try to get to that ASAP
+For DET-03, a mere JSONL account name does not prove an employee is terminated. You must first create an `account` plus `account_context_revision` with status `TERMINATED` and an effective timestamp before now for account key `det03-terminated`. Brady's employee-context CSV can now be uploaded at `POST /api/v1/admin/context/import` after signing in as an admin!! See `administration-development.md` - do this BEFORE the event JSONL upload. Already-saved events are not relinked automatically.
 
 ## 7. Things that are *not* done yet
 
 - **Incidents, incident notes and dashboard counts** are separate sections. This adds alert data and APIs they can build upon, not the full Barbie frontend.
-- **Account-context CSV loader** is still missing. DET-03 works if account/context data exists in the DB, but Brady's CSV isn't automatically loaded just by merging it.
+- **Account-context CSV loading is now available** through `POST /api/v1/admin/context/import`, but it still needs an administrator to upload the file BEFORE importing related events. Simply merging the CSV doesn't load it. See `administration-development.md`.
 - **Event search endpoints, reports, backup/restore** and other acceptance workflows are not part of this feature.
 - **Tuning/performance:** No 10,000-events-in-five-minutes benchmark or full 100,000-event acceptance run has been executed here; do not claim those goals are met just because 43 unit/integration tests pass locally plz, we actually gotta stress test it later. Scans currently review relevant time ranges; larger production loads would benefit from bounded/entity-specific SQL and additional indexing.
 - **Network classification:** Using private versus public IP ranges is a classroom default, not a configurable company asset inventory.
