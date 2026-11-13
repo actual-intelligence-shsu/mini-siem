@@ -93,3 +93,8 @@ The database layer now has migrations and local startup/testing tools, but the c
 ## Safety Reminders
 
 Never commit real passwords, `.env` secrets, private TLS keys, actual security logs, database volumes/backups, or generated build output. Use synthetic or sanitized data for the capstone.
+
+
+## Detections and alerts (new feature branch)
+
+The eight seeded detection policies now run after an accepted JSONL import. Alerts include linked event evidence and are available through `GET /api/v1/alerts`. Admins can inspect/tune rule settings through `/api/v1/admin/detections/rules`. See [the detection development guide](docs/detection-development.md) and [the synthetic DET fixtures](sample-data/detections/README.md).

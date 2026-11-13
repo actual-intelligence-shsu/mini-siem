@@ -50,7 +50,8 @@ public class IngestController {
                 request.getUserPrincipal().getName(), "IMPORT_EVENTS", "IMPORT_BATCH",
                 Long.toString(summary.batchId()), null, "SUCCESS",
                 json.writeValueAsString(Map.of("sourceId", sourceId, "accepted", summary.accepted(),
-                        "rejected", summary.rejected(), "duplicates", summary.duplicates())));
+                        "rejected", summary.rejected(), "duplicates", summary.duplicates(),
+                        "alertsCreated", summary.alerts(), "detectionStatus", summary.detectionStatus())));
         return summary;
     }
 }
