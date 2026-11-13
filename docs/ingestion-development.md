@@ -16,7 +16,7 @@ For each uploaded file, Mini-SIEM:
 4. **Skips exact duplicates.** Reimporting the same record from the same source won't create another copy of that event.
 5. **Saves the results in PostgreSQL.** The upload gets a batch ID, saved events, and records of any rejected lines.
 
-This makes the data ready for searching and detection rules once those features are connected. **Saving an event does not currently run detection rules or create alerts.**
+This makes the data ready for searching and detection rules. **As of the detection integration branch, successful imports also evaluate the eight rules and save alerts and evidence links.** See `docs/detection-development.md` for details.
 
 ## What a log file looks like
 
@@ -111,7 +111,7 @@ A `403 Forbidden` means the request has a user identity but isn't authorized as 
 
 When the login integration is available, the intended upload is `POST /api/v1/admin/ingest` with two multipart form fields: `sourceId` (the source's ID) and `file` (the JSONL file). An authorized upload returns a batch ID, accepted/rejected/duplicate counts, and any rejected row numbers and reasons.
 
-**For now, the response also says `detectionStatus: "PENDING"` and `alerts: 0`.** The database batch stays `PROCESSING` because detection has not been connected yet. Those values do **not** mean the detection rules ran and found zero threats.
+**With detection connected, the response says `detectionStatus: "COMPLETED"` and `alerts` is the number of *new* alerts this upload created.** The import batch now finishes `COMPLETED` after rule checks finish. Zero new alerts could mean no rule matched, or the relevant evidence was already ingested.
 
 ## How this fits with the rest of the team
 
@@ -140,7 +140,7 @@ The notes below describe **what exists in the repository snapshot used for this 
 
 **Detection, administration, and frontend - remaining project connections**
 
-- **Detection engine:** The database has eight seeded **rule definitions**, but the Java rule-processing engine and automatic alert creation aren't included in this snapshot. The remaining implementation must check accepted events (including the relevant earlier time windows), create alerts and event-evidence links, and mark batches complete after processing. **I'll handle the ingestion-side hookup and review any mismatches** when that feature is ready. This document doesn't assign the detection engine to anyone...and I'll probs do it tomorrow or smth unless any of yall grab it first :3
+- **Detection engine:** DET-01 through DET-08 are now evaluated during ingestion, alerts and evidence are saved, and batches finish `COMPLETED`. The logic and limitations are explained in `docs/detection-development.md`. I did the ingestion-side hookup; future alert tuning, perf benchmarks, and account-context import work still need love :3
 - **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. The application still needs a way to create an active administrator and enabled sources before real uploads can work. **I'll help review and fix the ingestion integration** once the administration/access pieces are available.
 - **Frontend:** There's no finished upload screen connected to this endpoint in the snapshot. A future administrator-facing screen can send the same `sourceId` and `file` fields. **I'll check and fix the ingestion API side** when the frontend is hooked up.
 - **Other acceptance work:** Project-required HTTP rate limiting (429), HTTPS for the application, and the 10,000-event import **plus detection** performance check still need system-level integration/testing. These are not complete just because ingestion's unit tests pass. The current Java code limits uploads to **50 MB**, **20,000 lines**, and **65,536 characters per line**. Oversized lines are rejected individually; a file over the upload limit or row-count limit is rejected as a whole.
