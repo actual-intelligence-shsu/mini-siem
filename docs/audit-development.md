@@ -17,7 +17,7 @@ Keeping these separate matters: investigators should be able to look back and un
 - Successful application login writes `LOGIN` / `SUCCESS`.
 - Rejected credentials write `LOGIN` / `FAILURE`, even when the attempted username isn't a known user. **Passwords and password hashes are never included** in those audit entries.
 - Successful logout writes `LOGOUT` / `SUCCESS`.
-- Successful JSONL uploads write `IMPORT_EVENTS` / `SUCCESS`, with the import batch ID and accepted/rejected/duplicate counts. This means the **upload completed**; detection processing may still be pending.
+- Successful JSONL uploads write `IMPORT_EVENTS` / `SUCCESS`, with the import batch ID, accepted/rejected/duplicate counts, new alerts count, and detection status. This means the **upload and detection pass completed** with the new detection integration; see `docs/detection-development.md`. (In the earlier audit-only branch detection was still pending.)
 - An administrator can read the saved entries through `GET /api/v1/admin/audit`, with paging and optional filters. Analysts cannot use this admin-only route.
 - Audit writing uses a separate transaction (`REQUIRES_NEW`) so a later rollback of a business action doesn't automatically erase an audit entry that has already been recorded. Call it with an existing, committed user ID when available.
 
@@ -66,7 +66,7 @@ auditService.logAction(userId, username, "RULE_SETTING_CHANGE", "RULE_SETTING",
 
 For failed attempts, use `FAILURE`. Avoid including passwords, access tokens, credential hashes, or sensitive secrets in `detailsJson`. It must be either `null` or a valid JSON **object** (`{...}`), not a list, raw string, or malformed JSON. The database limits action/target fields to 100 characters.
 
-**Still to connect, once their modules exist:** user administration, account-context updates, detection-rule changes, alert dispositions, incident status changes, backup/restore, and retention deletion. Those endpoints/services are **not included** in William's current branch, so no teammate needs to invent them just to complete this PR. The eventual owners/integrators can use the service when those features land.
+**Still to connect, once their modules exist:** user administration, account-context updates, incident status changes, backup/restore, and retention deletion. **Detection-rule changes and alert dispositions are now connected** by `docs/detection-development.md`; William's original audit-service work remains the foundation. The other endpoints/services are still future integrations, so nobody needs surprise homework. :3
 
 ## Running the tests
 

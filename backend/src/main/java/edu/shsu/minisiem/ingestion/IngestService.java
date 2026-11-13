@@ -10,6 +10,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.ArrayList;
+import edu.shsu.minisiem.detection.DetectionEngine;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,11 +28,13 @@ public class IngestService {
     private final JdbcTemplate jdbc;
     private final EventNormalizer normalizer;
     private final JsonMapper json;
+    private final DetectionEngine detectionEngine;
 
-    public IngestService(JdbcTemplate jdbc, EventNormalizer normalizer, JsonMapper json) {
+    public IngestService(JdbcTemplate jdbc, EventNormalizer normalizer, JsonMapper json, DetectionEngine detectionEngine) {
         this.jdbc = jdbc;
         this.normalizer = normalizer;
         this.json = json;
+        this.detectionEngine = detectionEngine;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -95,13 +98,17 @@ public class IngestService {
                 }
                 line = reader.readLine();
             }
-            // Detection is still pending. The batch stays PROCESSING until rule checks finish.
+            // Ingestion and detection share a transaction: an alert never points at
+            // a half-written batch. My fourth coffee rn imbues me with power.
+            int alerts = detectionEngine.runBatch(batchId);
             String counts = json.writeValueAsString(java.util.Map.of(
                     "accepted", accepted, "rejected", rejected, "duplicates", duplicates,
-                    "detection_status", "PENDING"));
-            jdbc.update("UPDATE import_batch SET counts=CAST(? AS jsonb) WHERE batch_id=?",
-                    counts, batchId);
-            return new IngestSummary(batchId, accepted, rejected, duplicates, 0, "PENDING", rejectedRows);
+                    "alerts", alerts, "detection_status", "COMPLETED"));
+            jdbc.update("""
+                    UPDATE import_batch SET counts=CAST(? AS jsonb), status='COMPLETED',
+                           finished_at=CURRENT_TIMESTAMP WHERE batch_id=?
+                    """, counts, batchId);
+            return new IngestSummary(batchId, accepted, rejected, duplicates, alerts, "COMPLETED", rejectedRows);
         }
     }
 

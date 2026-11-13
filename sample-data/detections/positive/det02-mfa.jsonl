@@ -1,0 +1,4 @@
+{"account_key":"det02-alice","event_type":"MFA_CHALLENGE","outcome":"DENY","timestamp":"2026-11-09T12:00:00Z"}
+{"account_key":"det02-alice","event_type":"MFA_CHALLENGE","outcome":"DENY","timestamp":"2026-11-09T12:00:45Z"}
+{"account_key":"det02-alice","event_type":"MFA_CHALLENGE","outcome":"DENY","timestamp":"2026-11-09T12:01:30Z"}
+{"account_key":"det02-alice","event_type":"MFA_CHALLENGE","outcome":"APPROVED","timestamp":"2026-11-09T12:03:00Z"}
