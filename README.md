@@ -2,7 +2,7 @@
 
 Mini Security Information and Event Management system - COSC 4319 Software Engineering, Sam Houston State University.
 
-**Project status:** The application feature modules are still scaffolds. PostgreSQL, Flyway migrations, and local database utilities have been added, but this does **not** mean authentication, ingestion, detection, reporting, or the full application works yet. We still gotta do those.
+**Project status (November 2026):** The database, access/session auth, JSONL ingestion, DET-01 through DET-08, alerts API, and audit trail are implemented with backend tests. The new administration tooling branch adds user/source management and account-context CSV loading, pending its local test run and PR. Event search, incidents, reporting/dashboard, much of the React frontend (but ik yall are working on that in parallel), and remaining recovery/security acceptance work aren't finished yet. Still work to do, but we are getting there :3
 
 ## Important Docs
 
@@ -12,6 +12,11 @@ Mini Security Information and Event Management system - COSC 4319 Software Engin
 - [Database Quickstart (start here)](docs/database-quickstart.md)
 - [Database Setup and Reference (optional)](docs/database-setup.md)
 - [Team Style and Implementation Guide](docs/team-style-guide.md)
+- [Access Development Guide](docs/access-development.md)
+- [Ingestion Development Guide](docs/ingestion-development.md)
+- [Detection Development Guide](docs/detection-development.md)
+- [Audit Development Guide](docs/audit-development.md)
+- [Administration Development Guide](docs/administration-development.md)
 
 ## Tech Stack
 
@@ -83,12 +88,12 @@ There is **no separate `database/` directory** because Flyway migrations already
 
 ## Next Implementation Tasks
 
-1. Implement backend access, ingestion, detection, investigation, reporting, and administration services/controllers in their existing packages.
-2. Implement the React pages and shared REST API client, then connect them to the backend.
-3. Supply synthetic source-category fixtures and database acceptance tests for all eight rules and the documented 100k-event performance target.
-4. Implement browser-to-app HTTPS, the ADMIN-only backup/restore/retention API workflow, and complete end-to-end acceptance tests.
+1. Finish event search, incident management, and dashboard/reporting APIs in their existing backend packages.
+2. Finish the React pages and shared REST API client, then hook them up to the backend.
+3. Verify the documented 100k-event and 10k-event import + detection performance targets with real acceptance runs.
+4. Finish browser-to-app HTTPS, ADMIN-only backup/restore/retention actions, and end-to-end acceptance tests.
 
-The database layer now has migrations and local startup/testing tools, but the current backend/frontend feature modules remain scaffolds.
+The backend can now accept events, evaluate rules, and save alerts; the browser UI and investigation/reporting workflows are the big remaining steps. No new feature is considered verified until its tests pass locally but usually I test things well enough before merging<3
 
 ## Safety Reminders
 
