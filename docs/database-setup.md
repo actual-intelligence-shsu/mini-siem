@@ -155,7 +155,7 @@ bash scripts/db-restore.sh backups/mini-siem-YYYYMMDDTHHMMSSZ.dump
 
 The restore script checks the checksum, asks you to type `RESTORE`, creates a protective backup of the current database, and restores the selected file. Restart Spring Boot and run the smoke test afterwards.
 
-The administration module will eventually provide the required authorized backup/restore and retention features through the application. The scripts here support local developer maintenance.
+This branch adds a read-only integrity check (`bash scripts/db-integrity-check.sh`) and an Admin-only retention preview/confirm API. Backups and restores are still scripts. See [Retention and Recovery Development](retention-recovery-development.md) for the safe before/after verification steps.
 
 ## 6. What to verify after database changes
 

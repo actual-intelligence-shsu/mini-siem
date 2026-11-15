@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Backups contain passwords, security logs, and audit history. Keep them private.
+umask 077
 
 mkdir -p backups
 chmod 700 backups
@@ -18,5 +20,9 @@ if ! docker compose exec -T db bash -c \
   echo 'Database backup FAILED.' >&2
   exit 1
 fi
-sha256sum "$filename" > "$filename.sha256"
+if ! sha256sum "$filename" > "$filename.sha256"; then
+  rm -f "$filename" "$filename.sha256"
+  echo 'Could not write backup checksum. Backup FAILED.' >&2
+  exit 1
+fi
 printf 'Backup: %s\nChecksum: %s\n' "$filename" "$filename.sha256"

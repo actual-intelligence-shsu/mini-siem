@@ -77,7 +77,7 @@ docker compose down
 
 Your saved database stays in Docker's volume. **Avoid `docker compose down -v`**: `-v` deletes the stored database.
 
-**Optional backup:** `bash scripts/db-backup.sh` saves a backup in `backups/`.
+**Optional backup:** `bash scripts/db-backup.sh` saves a backup in `backups/`. `bash scripts/db-integrity-check.sh` prints saved-record counts and checks alert/incident relationships (read-only!). For Admin retention + a safe restore practice checklist, see [Retention and Recovery Development](retention-recovery-development.md).
 
 **Keep out of Git:** `.env`, `local-certs/`, `backups/`, and `backend/target/`.
 
