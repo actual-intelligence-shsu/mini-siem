@@ -111,3 +111,24 @@ The branch adds real PostgreSQL integration tests for preview counts, received-v
 - **Network/security:** browser-facing HTTPS using our project CA; verify no bad trust settings or leaked local secrets.
 - **Testing:** 100k events / 2k alerts / 100 incidents, 10k import under 5 minutes, 5 users, 60 min stability, detection boundaries, and AC-11 restore evidence.
 - **Frontend:** Login, Dashboard, Events, Alerts, Incidents, Reports and Admin pages (including a **two-step** retention confirmation form), all calling the real APIs!
+
+## Windows note for the Admin Backup API (Kahner branch)
+
+The new `/api/v1/admin/backup` endpoint runs our existing `scripts/db-backup.sh`.
+When Java starts a program simply named `bash` on Windows, it might pick **WSL Bash**
+instead of the **Git Bash** we use for this repo. That makes the backup test fail
+with exit code 1 even though the database itself is healthy.
+
+`BackupService` now looks for Git for Windows' `bash.exe` automatically on Windows;
+Linux continues using ordinary `bash`. Normally **you do not need an extra setting**.
+If you installed a portable/custom Git distribution, plz set an optional local override
+in your ignored `.env` (replace the path with the actual one on YOUR computer):
+
+```bash
+BACKUP_BASH_EXECUTABLE='C:/path/to/Git/bin/bash.exe'
+```
+
+Then run `set -a; source .env; set +a` before Maven, as usual. Plz never accidentally commit your
+`.env`. If the backup script fails, the nested exception now includes its real
+error output, so we can tell a Bash-path issue from a Docker/pg_dump failure.
+The backup test writes and cleans up a real temporary `.dump` file
