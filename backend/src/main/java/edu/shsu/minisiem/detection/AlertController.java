@@ -45,9 +45,11 @@ public class AlertController {
                            String outcome, String accountKey, OffsetDateTime occurredAt,
                            String host, String sourceIp, String destinationIp,
                            Integer destinationPort, String domain, String rawJson) { }
+    public record IncidentLink(long incidentId, String title, String status) { }
     public record Detail(Summary alert, String dispositionReason, OffsetDateTime windowStart,
                          OffsetDateTime windowEnd, String metricsJson,
-                         String settingsSnapshotJson, List<Evidence> evidence) { }
+                         String settingsSnapshotJson, List<Evidence> evidence,
+                         List<IncidentLink> incidents) { }
     public record StatusChange(String status, String dispositionReason, Integer rowVersion) { }
 
     private static final String SELECT = """
@@ -135,9 +137,15 @@ public class AlertController {
                 rs.getString("account_key"), rs.getObject("occurred_at", OffsetDateTime.class),
                 rs.getString("host"), rs.getString("src_ip"), rs.getString("dst_ip"),
                 (Integer) rs.getObject("dst_port"), rs.getString("domain"), rs.getString("raw_json")), id);
+        List<IncidentLink> incidents = jdbc.query("""
+                SELECT i.incident_id, i.title, i.status
+                  FROM incident_alert ia JOIN incident i ON i.incident_id=ia.incident_id
+                 WHERE ia.alert_id=? ORDER BY i.incident_id
+                """, (rs, row) -> new IncidentLink(rs.getLong("incident_id"),
+                rs.getString("title"), rs.getString("status")), id);
         DetailColumns d = details.getFirst();
         return new Detail(found.getFirst(), d.disposition(), d.start(), d.end(),
-                d.metrics(), d.settings(), evidence);
+                d.metrics(), d.settings(), evidence, incidents);
     }
 
     @PatchMapping("/{id}/status")
