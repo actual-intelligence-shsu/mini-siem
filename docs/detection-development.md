@@ -123,7 +123,7 @@ For DET-03, a mere JSONL account name does not prove an employee is terminated. 
 
 ## 7. Things that are *not* done yet
 
-- **Incidents, incident notes and dashboard counts** are separate sections. This adds alert data and APIs they can build upon, not the full Barbie frontend.
+- **Incident management now has its own backend branch** (see [`incident-development.md`](incident-development.md)). Dashboard counts and the Barbie frontend are still separate sections; this detection guide covers alerts, not those screens.
 - **Account-context CSV loading is now available** through `POST /api/v1/admin/context/import`, but it still needs an administrator to upload the file BEFORE importing related events. Simply merging the CSV doesn't load it. See `administration-development.md`.
 - **Reports, backup/restore** and other acceptance workflows are not part of this feature. The separate Event Search branch now adds `/api/v1/events` and event details; see [event-search-development.md](event-search-development.md).
 - **Tuning/performance:** No 10,000-events-in-five-minutes benchmark or full 100,000-event acceptance run has been executed here; do not claim those goals are met just because 43 unit/integration tests pass locally plz, we actually gotta stress test it later. Scans currently review relevant time ranges; larger production loads would benefit from bounded/entity-specific SQL and additional indexing.
