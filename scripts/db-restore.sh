@@ -11,7 +11,18 @@ if [[ ! -f "$backup" || ! -f "$backup.sha256" ]]; then
   echo 'Backup and its .sha256 file must both exist.' >&2
   exit 1
 fi
-sha256sum --check "$backup.sha256"
+# Compare the actual requested file, not a potentially different filename
+# written inside the .sha256 file. fixed an evil bug!!
+expected=$(head -n 1 "$backup.sha256" | cut -d ' ' -f 1)
+if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+  echo 'Invalid SHA-256 checksum file.' >&2
+  exit 1
+fi
+actual=$(sha256sum "$backup" | cut -d ' ' -f 1)
+if [[ "$expected" != "$actual" ]]; then
+  echo 'Restore refused: backup checksum does not match.' >&2
+  exit 1
+fi
 
 echo 'STOP the backend and all writers before restore.'
 echo 'Restore replaces current database contents with the selected backup.'
@@ -30,4 +41,11 @@ if ! docker compose exec -T db bash -c \
   exit 1
 fi
 
-echo 'Restore completed. Restart backend and run scripts/db-smoke-test.sh.'
+# Check links before claiming the restored data is ready for normal use.
+if ! bash scripts/db-integrity-check.sh; then
+  echo 'Restore finished, but post-restore integrity verification FAILED.' >&2
+  echo 'Keep the backend stopped and inspect the database before resuming.' >&2
+  exit 1
+fi
+
+echo 'Restore completed and relationship checks passed. Restart backend and run scripts/db-smoke-test.sh.'
