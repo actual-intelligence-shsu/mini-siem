@@ -14,7 +14,7 @@ An **alert** is what DET-01 through DET-08 might create *from* events. An event 
 
 **What this branch adds:** a read-only, paged search API and a detailed event API. They live in `backend/src/main/java/edu/shsu/minisiem/investigation/`, which is the package our System Design reserved for analyst investigation features.
 
-**What it doesn't add:** the actual React Events page, saved searches, incidents/notes, dashboard graphs, CSV export, and the full 100k-event performance benchmark. Those are different workstreams. No new library or Flyway migration was needed here.
+**What it doesn't add:** the actual React Events page, saved searches, the React Incidents page, dashboard graphs, CSV export, and the full 100k-event performance benchmark. Those are different workstreams. No new library or Flyway migration was needed here.
 
 ## 2. endpoints (Analysts and Admins)
 
@@ -157,7 +157,7 @@ Look for `BUILD SUCCESS`, zero failures/errors, and the smoke-test `PASS`. This 
 
 ## 8. limitations / stuff for later
 
-- **No saved search or attaching standalone events to incidents yet.** FR-11 is desired, and incidents will get their own proper workflow when that backend package is built out.
+- **No saved search or attaching standalone events to incidents yet.** FR-11 is desired, and the new incident management API is documented in [`incident-development.md`](incident-development.md).
 - **No general event export yet.** Reporting/export is still a separate module.
 - **No performance claim yet.** We use the existing V3 indexes and bounded pages, but the 100k-event / under-five-second search acceptance test still needs to be benchmarked on the actual test machine.
 - **No text search through entire `raw_json`.** That would be a larger and slower feature and isn't needed for the basic URS search.
