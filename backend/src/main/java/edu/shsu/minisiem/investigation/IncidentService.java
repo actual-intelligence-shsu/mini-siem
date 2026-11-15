@@ -1,0 +1,294 @@
+package edu.shsu.minisiem.investigation;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Incident cases and investigation notes. The existing database tables do the heavy lifting. */
+@Service
+public class IncidentService {
+    private static final Set<String> SEVERITIES = Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
+    private static final Set<String> STATUSES = Set.of("OPEN", "INVESTIGATING", "CONTAINED_MONITORED", "CLOSED");
+
+    private final JdbcTemplate jdbc;
+
+    public IncidentService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    public record Create(String title, String description, String severity,
+                         Long ownerId, List<Long> alertIds) { }
+    public record Edit(Integer rowVersion, String title, String description, String severity,
+                       String status, Long ownerId, Boolean clearOwner, String resolutionSummary) { }
+    public record LinkAlerts(Integer rowVersion, List<Long> alertIds) { }
+    public record NewNote(String body) { }
+    public record Summary(long incidentId, String title, String severity, String status,
+                          Long ownerId, String ownerUsername, long createdBy,
+                          OffsetDateTime createdAt, OffsetDateTime updatedAt,
+                          int rowVersion, long alertCount) { }
+    public record Page(List<Summary> content, int page, int size, long totalElements) { }
+    public record AlertLink(long alertId, String ruleId, String severity, String status,
+                            String entityKey, String reason, List<Long> eventIds) { }
+    public record Note(long noteId, long authorId, String authorUsername,
+                       OffsetDateTime createdAt, String body) { }
+    public record Detail(Summary incident, String description, String resolutionSummary,
+                         List<AlertLink> alerts, List<Note> notes) { }
+    private record AlertColumns(long alertId, String ruleId, String severity,
+                                String status, String entityKey, String reason) { }
+
+    private static final String SELECT = """
+            SELECT i.*, u.username AS owner_username,
+                   (SELECT count(*) FROM incident_alert ia WHERE ia.incident_id=i.incident_id) AS alert_count
+              FROM incident i LEFT JOIN app_user u ON u.user_id=i.owner_id
+            """;
+
+    @Transactional(readOnly = true)
+    public Page list(int page, int size, String status, String severity, Long ownerId) {
+        if (page < 0 || page > 100_000 || size < 1 || size > 100) bad("Page must be >= 0 and size must be 1-100");
+        if (status != null && !status.isBlank()) choice(status, STATUSES, "status");
+        if (severity != null && !severity.isBlank()) choice(severity, SEVERITIES, "severity");
+        if (ownerId != null && ownerId < 1) bad("ownerId must be positive");
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        List<Object> args = new ArrayList<>();
+        if (status != null && !status.isBlank()) { where.append(" AND i.status=?"); args.add(status); }
+        if (severity != null && !severity.isBlank()) { where.append(" AND i.severity=?"); args.add(severity); }
+        if (ownerId != null) { where.append(" AND i.owner_id=?"); args.add(ownerId); }
+        Long total = jdbc.queryForObject("SELECT count(*) FROM incident i" + where,
+                Long.class, args.toArray());
+        args.add(size);
+        args.add((long) page * size);
+        List<Summary> items = jdbc.query(SELECT + where +
+                " ORDER BY i.updated_at DESC, i.incident_id DESC LIMIT ? OFFSET ?", this::map, args.toArray());
+        return new Page(items, page, size, total == null ? 0 : total);
+    }
+
+    @Transactional(readOnly = true)
+    public Detail get(long id) {
+        Summary incident = find(id);
+        String[] extras = jdbc.queryForObject(
+                "SELECT description, resolution FROM incident WHERE incident_id=?",
+                (rs, row) -> new String[] { rs.getString("description"), rs.getString("resolution") }, id);
+        List<AlertLink> alerts = new ArrayList<>();
+        List<AlertColumns> linked = jdbc.query("""
+                SELECT a.alert_id, a.rule_id, a.severity, a.status, a.entity_key, a.reason
+                  FROM incident_alert ia JOIN alert a ON a.alert_id=ia.alert_id
+                 WHERE ia.incident_id=? ORDER BY a.alert_id
+                """, (rs, row) -> new AlertColumns(rs.getLong("alert_id"), rs.getString("rule_id"),
+                rs.getString("severity"), rs.getString("status"), rs.getString("entity_key"),
+                rs.getString("reason")), id);
+        for (AlertColumns alert : linked) {
+            List<Long> events = jdbc.query("""
+                    SELECT event_id FROM alert_event WHERE alert_id=? ORDER BY event_id
+                    """, (rs, row) -> rs.getLong("event_id"), alert.alertId());
+            alerts.add(new AlertLink(alert.alertId(), alert.ruleId(), alert.severity(),
+                    alert.status(), alert.entityKey(), alert.reason(), events));
+        }
+        List<Note> notes = jdbc.query("""
+                SELECT n.note_id, n.author_id, u.username AS author_username, n.created_at, n.body
+                  FROM incident_note n JOIN app_user u ON u.user_id=n.author_id
+                 WHERE n.incident_id=? ORDER BY n.created_at, n.note_id
+                """, (rs, row) -> new Note(rs.getLong("note_id"), rs.getLong("author_id"),
+                rs.getString("author_username"), rs.getObject("created_at", OffsetDateTime.class),
+                rs.getString("body")), id);
+        return new Detail(incident, extras[0], extras[1], alerts, notes);
+    }
+
+    @Transactional
+    public Detail create(Create input, long actorId) {
+        if (input == null) bad("Provide incident details");
+        String title = text(input.title(), "title", 200, true);
+        String description = text(input.description(), "description", 4000, false);
+        choice(input.severity(), SEVERITIES, "severity");
+        checkOwner(input.ownerId());
+        List<Long> alerts = checkedIds(input.alertIds());
+        Long id = jdbc.queryForObject("""
+                INSERT INTO incident(title,description,severity,owner_id,created_by)
+                VALUES (?,?,?,?,?) RETURNING incident_id
+                """, Long.class, title, description, input.severity(), input.ownerId(), actorId);
+        // Lock our incident before any alert, and always visit alerts in ID order.
+        lockAlerts(alerts);
+        for (long alertId : alerts) {
+            jdbc.update("INSERT INTO incident_alert(incident_id,alert_id) VALUES (?,?)", id, alertId);
+        }
+        return get(id);
+    }
+
+    @Transactional
+    public Detail edit(long id, Edit input) {
+        if (input == null) bad("Provide an incident update");
+        checkVersion(input.rowVersion());
+        Summary before = lockIncident(id);
+        if (before.rowVersion() != input.rowVersion()) stale();
+        if (input.title() == null && input.description() == null && input.severity() == null
+                && input.status() == null && input.ownerId() == null
+                && !Boolean.TRUE.equals(input.clearOwner()) && input.resolutionSummary() == null) {
+            bad("Choose at least one field to update");
+        }
+        if (Boolean.TRUE.equals(input.clearOwner()) && input.ownerId() != null) {
+            bad("Use ownerId or clearOwner, not both");
+        }
+        String title = input.title() == null ? before.title() : text(input.title(), "title", 200, true);
+        String severity = input.severity() == null ? before.severity() : input.severity();
+        String status = input.status() == null ? before.status() : input.status();
+        choice(severity, SEVERITIES, "severity");
+        choice(status, STATUSES, "status");
+        Long owner = Boolean.TRUE.equals(input.clearOwner()) ? null
+                : input.ownerId() == null ? before.ownerId() : input.ownerId();
+        // A formerly assigned user can become inactive. Allow case updates anyway,
+        // but don't let somebody assign a NEW case owner who is inactive.
+        if (input.ownerId() != null) checkOwner(input.ownerId());
+        String description = input.description() == null
+                ? jdbc.queryForObject("SELECT description FROM incident WHERE incident_id=?", String.class, id)
+                : text(input.description(), "description", 4000, false);
+        String resolution = jdbc.queryForObject("SELECT resolution FROM incident WHERE incident_id=?", String.class, id);
+        if ("CLOSED".equals(status)) {
+            if (input.resolutionSummary() != null) {
+                resolution = text(input.resolutionSummary(), "resolutionSummary", 4000, true);
+            }
+            if (resolution == null || resolution.isBlank()) bad("Closing an incident requires a resolution summary");
+        } else {
+            if (input.resolutionSummary() != null) bad("A resolution summary belongs to a closed incident");
+            // If a closed case is reopened, its old close reason must not look current.
+            resolution = null;
+        }
+        int changed = jdbc.update("""
+                UPDATE incident SET title=?, description=?, severity=?, status=?, owner_id=?,
+                    resolution=?, updated_at=CURRENT_TIMESTAMP, row_version=row_version+1
+                 WHERE incident_id=? AND row_version=?
+                """, title, description, severity, status, owner, resolution, id, input.rowVersion());
+        if (changed == 0) stale();
+        return get(id);
+    }
+
+    @Transactional
+    public Detail linkAlerts(long id, LinkAlerts input) {
+        if (input == null) bad("Provide alert IDs and rowVersion");
+        checkVersion(input.rowVersion());
+        List<Long> alertIds = checkedIds(input.alertIds());
+        Summary incident = lockIncident(id);
+        if (incident.rowVersion() != input.rowVersion()) stale();
+        lockAlerts(alertIds);
+        int inserted = 0;
+        for (long alertId : alertIds) {
+            inserted += jdbc.update("""
+                    INSERT INTO incident_alert(incident_id,alert_id) VALUES (?,?)
+                    ON CONFLICT DO NOTHING
+                    """, id, alertId);
+        }
+        if (inserted > 0) {
+            jdbc.update("""
+                    UPDATE incident SET row_version=row_version+1, updated_at=CURRENT_TIMESTAMP
+                     WHERE incident_id=?
+                    """, id);
+        }
+        return get(id);
+    }
+
+    @Transactional
+    public Detail addNote(long id, NewNote input, long actorId) {
+        if (input == null) bad("Provide a note");
+        String body = text(input.body(), "body", 4000, true);
+        lockIncident(id); // notes are append-only; serialize the parent timestamp/version update
+        jdbc.update("INSERT INTO incident_note(incident_id,author_id,body) VALUES (?,?,?)",
+                id, actorId, body);
+        jdbc.update("""
+                UPDATE incident SET row_version=row_version+1, updated_at=CURRENT_TIMESTAMP
+                 WHERE incident_id=?
+                """, id);
+        return get(id);
+    }
+
+    private Summary find(long id) {
+        return jdbc.query(SELECT + " WHERE i.incident_id=?", this::map, id).stream()
+                .findFirst().orElseThrow(() -> missing("Incident"));
+    }
+
+    private Summary lockIncident(long id) {
+        // FOR UPDATE on incident alone keeps the global Incident -> Alert order.
+        List<Long> ids = jdbc.query("SELECT incident_id FROM incident WHERE incident_id=? FOR UPDATE",
+                (rs, row) -> rs.getLong("incident_id"), id);
+        if (ids.isEmpty()) throw missing("Incident");
+        return find(id);
+    }
+
+    private void lockAlerts(List<Long> ids) {
+        for (long id : ids) {
+            if (jdbc.query("SELECT alert_id FROM alert WHERE alert_id=? FOR UPDATE",
+                    (rs, row) -> rs.getLong(1), id).isEmpty()) {
+                throw missing("Alert " + id);
+            }
+        }
+    }
+
+    private List<Long> checkedIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty() || ids.size() > 100) {
+            bad("Choose between 1 and 100 alert IDs");
+        }
+        LinkedHashSet<Long> unique = new LinkedHashSet<>();
+        for (Long id : ids) {
+            if (id == null || id < 1) bad("Alert IDs must be positive");
+            unique.add(id);
+        }
+        return unique.stream().sorted().toList();
+    }
+
+    private void checkOwner(Long ownerId) {
+        if (ownerId == null) return; // unassigned is allowed
+        if (ownerId < 1) bad("ownerId must be positive");
+        Boolean available = jdbc.query("""
+                SELECT active AND role IN ('ADMIN','ANALYST') AS allowed
+                  FROM app_user WHERE user_id=?
+                """, (rs, row) -> rs.getBoolean("allowed"), ownerId)
+                .stream().findFirst().orElse(false);
+        if (!available) bad("Owner must be an active Analyst or Admin");
+    }
+
+    private Summary map(ResultSet rs, int ignored) throws SQLException {
+        return new Summary(rs.getLong("incident_id"), rs.getString("title"),
+                rs.getString("severity"), rs.getString("status"),
+                (Long) rs.getObject("owner_id"), rs.getString("owner_username"),
+                rs.getLong("created_by"), rs.getObject("created_at", OffsetDateTime.class),
+                rs.getObject("updated_at", OffsetDateTime.class), rs.getInt("row_version"),
+                rs.getLong("alert_count"));
+    }
+
+    private static String text(String raw, String field, int max, boolean required) {
+        if (raw == null || raw.isBlank()) {
+            if (required) bad(field + " is required");
+            return null;
+        }
+        String value = raw.strip();
+        if (value.length() > max || value.chars().anyMatch(c -> c == 0 || (Character.isISOControl(c) && c != '\n' && c != '\r' && c != '\t'))) {
+            bad(field + " is too long or contains invalid characters");
+        }
+        return value;
+    }
+
+    private static void choice(String value, Set<String> allowed, String field) {
+        if (value == null || !allowed.contains(value)) bad("Invalid " + field);
+    }
+
+    private static void checkVersion(Integer version) {
+        if (version == null || version < 1) bad("A positive rowVersion is required");
+    }
+
+    private static ResponseStatusException missing(String name) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, name + " not found");
+    }
+
+    private static void stale() {
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "This incident changed since it was opened; refresh and try again");
+    }
+
+    private static void bad(String message) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+}
