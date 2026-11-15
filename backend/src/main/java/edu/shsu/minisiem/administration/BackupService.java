@@ -8,6 +8,10 @@ import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.nio.file.Files;
 import org.springframework.beans.factory.annotation.Value;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 @Service 
 
 
@@ -17,7 +21,7 @@ public class BackupService {
 private final JdbcTemplate jdbc;
 private final String bashExecutable;
 public BackupService(AuditService auditService, JdbcTemplate jdbc,
-        @Value("${backup.bash-executable:bash}") String bashExecutable) {
+        @Value("${backup.bash-executable:}") String bashExecutable) {
         this.auditService = auditService;
         this.jdbc = jdbc;
         this.bashExecutable = bashExecutable; //ran into a key issue of when I was building the process builder it continuously looked for the wsl bash and didn't find it
@@ -35,7 +39,7 @@ public record BackupResult(long jobId, String status, String fileId, String chec
         try{
         Path repoRoot = Path.of("..").toAbsolutePath().normalize();
         
-        ProcessBuilder processBuilder = new ProcessBuilder(bashExecutable, "scripts/db-backup.sh");
+        ProcessBuilder processBuilder = new ProcessBuilder(resolveBash(bashExecutable, System.getProperty("os.name"), System.getenv()), "scripts/db-backup.sh");
         processBuilder.directory(repoRoot.toFile());
         processBuilder.redirectErrorStream(true);
 
@@ -44,7 +48,11 @@ public record BackupResult(long jobId, String status, String fileId, String chec
             process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
              int exitCode = process.waitFor();
              if (exitCode != 0) {
-            throw new IllegalStateException("Backup process failed with exit code: " + exitCode);
+            // Keep the script's actual error so a bad Bash path isn't a mystery.
+            String detail = output.strip();
+            if (detail.length() > 600) detail = detail.substring(detail.length() - 600);
+            throw new IllegalStateException("Backup script exited " + exitCode + ": "
+                    + (detail.isEmpty() ? "no output" : detail));
         }
         
         
@@ -92,4 +100,35 @@ public record BackupResult(long jobId, String status, String fileId, String chec
         return new BackupResult(jobId, "SUCCEEDED", fileId, checkSum);
     }
 
+
+    /** It turns out that on windows, plain "bash" may launch WSL instead of Git for Windows :') oops! */
+    static String resolveBash(String configured, String osName, Map<String, String> env) {
+        if (configured != null && !configured.isBlank()) return configured.strip();
+        if (!osName.toLowerCase(Locale.ROOT).startsWith("windows")) return "bash";
+
+        List<Path> candidates = new ArrayList<>();
+        addGitBash(candidates, env.get("ProgramFiles"), "Git/bin/bash.exe");
+        addGitBash(candidates, env.get("PROGRAMFILES"), "Git/bin/bash.exe");
+        addGitBash(candidates, env.get("ProgramFiles(x86)"), "Git/bin/bash.exe");
+        addGitBash(candidates, env.get("LOCALAPPDATA"), "Programs/Git/bin/bash.exe");
+        addGitBash(candidates, env.get("LocalAppData"), "Programs/Git/bin/bash.exe");
+
+        // Portable Git installs may have their bin directory on PATH!
+        for (String entry : env.getOrDefault("PATH", "").split(";")) {
+            if (entry.toLowerCase(Locale.ROOT).contains("git") && !entry.isBlank()) {
+                candidates.add(Path.of(entry).resolve("bash.exe"));
+            }
+        }
+        for (Path candidate : candidates) {
+            if (Files.isRegularFile(candidate)) return candidate.toString();
+        }
+        throw new IllegalStateException("Git Bash was not found. Install Git for Windows or set "
+                + "BACKUP_BASH_EXECUTABLE to Git's bash.exe path in your local .env file.");
+    }
+
+    private static void addGitBash(List<Path> candidates, String directory, String suffix) {
+        if (directory != null && !directory.isBlank()) {
+            candidates.add(Path.of(directory).resolve(suffix));
+        }
+    }
 }
