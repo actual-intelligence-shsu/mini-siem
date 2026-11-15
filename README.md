@@ -2,7 +2,7 @@
 
 Mini Security Information and Event Management system - COSC 4319 Software Engineering, Sam Houston State University.
 
-**Project status (November 2026):** The database, access/session auth, JSONL ingestion, DET-01 through DET-08, alerts API, audit trail, and administration tooling (users, sources, and Brady's account-context CSV import) are merged and tested. Event Search is now merged and tested!! This incident-management branch adds case creation, linked alerts, owner/status changes, author-stamped notes, and close summaries. Dashboard/reporting, much of the React frontend (but ik yall are working on that in parallel), and remaining recovery/security acceptance work aren't finished yet. Still work to do, but we are getting there :3
+**Project status (November 2026):** The database, access/session auth, JSONL ingestion, DET-01 through DET-08, alerts API, audit trail, and administration tooling (users, sources, and Brady's account-context CSV import) are merged and tested. Event Search is now merged and tested!! Incident Management is also merged and tested (case creation, linked alerts, notes, assignment and closing). This reporting branch adds dashboard summaries, trends and CSV exports. Most of the React frontend (but ik yall are working on that in parallel) and remaining recovery/security acceptance work aren't finished yet. Still work to do, but we are getting there :3
 
 ## Important Docs
 
@@ -19,6 +19,7 @@ Mini Security Information and Event Management system - COSC 4319 Software Engin
 - [Administration Development Guide](docs/administration-development.md)
 - [Event Search Development Guide](docs/event-search-development.md)
 - [Incident Management Development Guide](docs/incident-development.md)
+- [Dashboard and Reporting Development Guide](docs/reporting-development.md)
 
 ## Tech Stack
 
@@ -90,12 +91,12 @@ There is **no separate `database/` directory** because Flyway migrations already
 
 ## Next Implementation Tasks
 
-1. Test and merge incident management, then finish dashboard/reporting APIs.
+1. Test and merge this dashboard/reporting branch; incident management is already merged and tested!!
 2. Finish the React pages and shared REST API client, then hook them up to the backend.
 3. Verify the documented 100k-event and 10k-event import + detection performance targets with real acceptance runs.
 4. Finish browser-to-app HTTPS, ADMIN-only backup/restore/retention actions, and end-to-end acceptance tests.
 
-The backend can now accept events, evaluate rules, and save alerts; the browser UI and investigation/reporting workflows are the big remaining steps. No new feature is considered verified until its tests pass locally but usually I test things well enough before merging<3
+The backend can now ingest events, create alerts, search evidence, manage incidents, and (on this branch) return dashboard/report data; the frontend, recovery/security work and acceptance testing are the big remaining steps. No new feature is considered verified until its tests pass locally but usually I test things well enough before merging<3
 
 ## Safety Reminders
 
