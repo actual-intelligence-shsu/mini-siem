@@ -2,6 +2,8 @@
 
 **Start here if you just want the database running.** This is the only database guide most teammates need. The optional [Database Setup and Reference](database-setup.md) explains the tables, backend integration, backup restoration, and troubleshooting in more detail.
 
+**Want the WHOLE project (backend + frontend + HTTPS) from zero?** Use [First-Time Setup: Whole App](first-time-setup.md) instead. This quickstart is only the database/local Java path.
+
 Run the commands below from the **project's main folder** (the one containing `compose.yaml`). On Windows, use **Git Bash**.
 
 ## Before you start

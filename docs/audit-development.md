@@ -66,7 +66,7 @@ auditService.logAction(userId, username, "RULE_SETTING_CHANGE", "RULE_SETTING",
 
 For failed attempts, use `FAILURE`. Avoid including passwords, access tokens, credential hashes, or sensitive secrets in `detailsJson`. It must be either `null` or a valid JSON **object** (`{...}`), not a list, raw string, or malformed JSON. The database limits action/target fields to 100 characters.
 
-**Still to connect, once their modules exist:** user administration, account-context updates, incident status changes, backup/restore, and retention deletion. **Detection-rule changes and alert dispositions are now connected** by `docs/detection-development.md`; William's original audit-service work remains the foundation. The other endpoints/services are still future integrations, so nobody needs surprise homework. :3
+**Big docs update:** user administration, account-context changes, incident status/notes, retention, login/logout, detection-rule changes and alert dispositions now write audit records; William's original audit-service work remains the foundation. The Admin backup API also audits its attempt when run in a supported host environment. Restore auditing and full containerized backup/restore administration still need separate verification :3
 
 ## Running the tests
 

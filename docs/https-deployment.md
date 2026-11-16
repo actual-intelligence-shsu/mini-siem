@@ -4,19 +4,21 @@ Mini-SIEM uses PostgreSQL TLS with hostname verification. My guide rn adds a loc
 
 ## 1. Start the HTTPS deployment
 
-Plz start in the repository root. Follow [Database Quickstart](database-quickstart.md) first to create ur `.env` and database certificates in `local-certs/`. Start Docker Desktop (or the Docker daemon on Linux but i think we're all on Windows now, prev thought otherwise)
+Plz start in the repository root. For the full from-zero laptop walkthrough, use [First-Time Setup](first-time-setup.md) first. Follow [Database Quickstart](database-quickstart.md) to create ur `.env` and database certificates in `local-certs/`. Start Docker Desktop (or the Docker daemon on Linux but i think we're all on Windows now, prev thought otherwise). Stop any host Java/Vite process if you're switching to the HTTPS Docker workflow.
 
 ```bash
 bash scripts/generate-app-certs.sh
 (cd frontend && npm ci && npm run build)
-docker compose -f compose.yaml -f compose.https.yaml config
+docker compose -f compose.yaml -f compose.https.yaml config --quiet
 docker compose -f compose.yaml -f compose.https.yaml up --build -d db backend web
 bash scripts/https-smoke-test.sh
 ```
 
+**One-time commands:** Run `generate-app-certs.sh` only if `local-certs/app-server.crt` and `.key` do not already exist. It will refuse to overwrite existing files on purpose. `config --quiet` validates Compose without printing your expanded `.env` passwords in the terminal. Run `npm ci` once per new clone (or when dependencies change), but rebuild `frontend/dist` whenever React code changes.
+
 Open `https://localhost:8443` in your browser. Caddy will serve `frontend/dist` and send `/api/*` requests to Spring Boot for us. The backend container connects to PostgreSQL over verified TLS. We are so freaking secure mhm (ignore the fact that it's all local and not networked)
 
-The proxy exposes port 8443 on localhost. Spring Boot stays inside the Docker network, so browser requests use the HTTPS address. After updating React, rebuild the frontend with `npm run build` and refresh the page. The `frontend/dist` directory is mounted in the proxy container
+The proxy exposes port 8443 on localhost. Spring Boot stays inside the Docker network, so browser requests use the HTTPS address. After updating React, rebuild the frontend with `(cd frontend && npm run build)` from the repo root and refresh the page. The `frontend/dist` directory is mounted in the proxy container. In this `main` snapshot, it is still the Vite starter; the completed React screens are separate work.
 
 ## 2. Trust the certificate
 
