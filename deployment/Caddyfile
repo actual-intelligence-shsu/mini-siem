@@ -1,0 +1,21 @@
+:443 {
+    tls /etc/certs/app-server.crt /etc/certs/app-server.key
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        X-Frame-Options "DENY"
+    }
+
+    # same origin for static React files and authenticated Spring endpoints
+    # the app container's HTTP port is not published to the host or internet
+    handle /api/* {
+        reverse_proxy backend:8080
+    }
+
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
