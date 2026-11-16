@@ -1,0 +1,4 @@
+account_key,status,department,privileged,effective_at
+det03-terminated,TERMINATED,IT,FALSE,2026-11-01T00:00:00Z
+det03-active,ACTIVE,IT,FALSE,2026-11-01T00:00:00Z
+det03-inactive-failure,INACTIVE,IT,FALSE,2026-11-01T00:00:00Z

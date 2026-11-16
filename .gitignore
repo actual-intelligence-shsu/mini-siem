@@ -50,5 +50,9 @@ Thumbs.db
 hs_err_pid*
 replay_pid*
 
-# Generated local CA and PostgreSQL TLS certificates (never commit private keys).
+# Generated local CA and PostgreSQL TLS certificates (never commit private keys PLEASE PLEASE PLEASE).
 /local-certs/
+
+# Python cache files! Yuck!
+__pycache__/
+*.py[cod]
