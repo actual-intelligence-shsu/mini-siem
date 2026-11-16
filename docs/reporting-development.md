@@ -1,5 +1,7 @@
 # Dashboard + reporting development guide!!!
 
+**Big docs update:** This started as a reporting feature-branch guide. Since then, the repository gained retention tooling, local browser HTTPS, and backend performance/recovery test helpers. The complete React dashboard and final browser acceptance still need integration tho. For the current startup path plz use [First-Time Setup](first-time-setup.md).
+
 This is the backend for the Dashboard/Home and Reports pages!! it reads the SAME events, alerts, and incidents that our other modules already save, so we dont have to make up numbers for the UI.
 
 **the usual disclaimer!!** this describes the code in this branch, not every requirement in the whole finished app. if something sounds off plz check the URS and System Design bc those are the actual requirements. this is still just the backend piece only; it doesnt make the React pages for us (sadly)
@@ -10,7 +12,7 @@ An **event** is one accepted security log. An **alert** is a suspicious pattern 
 
 Our URS wants a dashboard with open alerts by severity, recent important alerts, incident statuses, and time-based activity trends (FR-22). It also wants multiple reporting periods (FR-23), a refresh timestamp (FR-25), and an export (FR-30). OUT-04 also calls for event AND alert trends. The System Design already planned a `reporting/` package and these endpoints
 
-**What this branch adds:** JSON summary endpoints for the website, plus CSV files for summary, alerts, or incident lists. **What it doesn't add and we need to do tomorrow:** the actual Barbie dashboard UI, auto-refresh, browser HTTPS, admin backup/restore, retention jobs, or the full acceptance/performance benchmarks.
+**What this branch adds:** JSON summary endpoints for the website, plus CSV files for summary, alerts, or incident lists. **What the current main still needs:** the actual Barbie dashboard UI, live browser integration, complete admin backup/restore deployment, and final integrated acceptance evidence. Local HTTPS, retention and backend benchmark tooling have been added since this original reporting branch.
 
 ## 2. routes (Analysts and Admins)
 

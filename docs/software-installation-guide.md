@@ -29,6 +29,12 @@ Please install the following free software so you can work on the project. Use t
 7. **[DBeaver Community](https://dbeaver.io/download/)**  
    Graphical tool for viewing and working with PostgreSQL.
 
+8. **[Git for Windows](https://gitforwindows.org/)** (if ur on Windows)
+   Gives you Git Bash and OpenSSL for the repository's `.sh` setup/certificate scripts. GitHub Desktop alone does not install a separate Git Bash terminal for you.
+
+9. **[Python 3](https://www.python.org/downloads/)** (important scripts like our acceptance tests and smoke checks)
+   Required by `scripts/acceptance/` and the HTTPS smoke test. On Windows, the command may be `python`; on macOS/Linux, often `python3`. Interactive password-based benchmarks work better in PowerShell than Git Bash on some Windows laptops.
+
 ## Other recommendations
 
 - **Browser:** Chrome, Edge, or another compatible browser will work.
@@ -38,6 +44,6 @@ You do **not** need to install PostgreSQL Server, Maven, React, Spring Boot, or 
 
 ## After installation
 
-Sign into GitHub Desktop and clone our Mini-SIEM repository.
+Sign into GitHub Desktop and clone our Mini-SIEM repository. Then use [First-Time Setup: Whole App From Scratch](first-time-setup.md) for the exact commands, local Admin login bootstrap, frontend and HTTPS startup.
 
 If any of these steps are hard to follow, please DM me (Erik Barbieri), or look up the steps in a browser or AI.

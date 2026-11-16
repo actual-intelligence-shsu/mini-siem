@@ -1,5 +1,7 @@
 # Access and sign-in - team guide :3
 
+**Big docs update (Nov 16):** This guide was originally written while access integration was in progress. The current repo **does** audit login/logout, run DET-01 through DET-08 after ingestion, provide Admin user-management APIs, and support the local HTTPS Compose deployment. The historical "still separate" bullets below describe that older branch, not today's merged backend. For first-time setup use [Whole App From Scratch](first-time-setup.md); for frontend wiring use [Frontend Integration Notes](frontend-integration-notes.md). ty!
+
 **First, an extremely important Hudson appreciation moment:** Hudson did the main work on Mini-SIEM's access system!! He built the core login/logout, session, password-checking, permission-checking, and rate-limiting logic. That is a LOT of work, and we are very appreciative. Very epic and good, mhm mhm. :3
 
 I wrote this guide and made some follow-up changes so Hudson's work could connect to our newer PostgreSQL database and ingestion feature. Those follow-up changes include mapping fixes, integration code, a couple extra browser-facing endpoints, tests, and documentation. **Credit for the core access module belongs to Hudson.** Please do not read my documentation commit as me claiming otherwise!!<3
@@ -113,13 +115,13 @@ For React `fetch` requests that need the login cookies, use `credentials: "inclu
 
 **As of the November 11, 2026 local test run:** The combined branch had **27 passing Java tests**, zero failures, and zero errors; the database smoke test also passed. That's good evidence for our current Windows/PostgreSQL setup. It doesn't replace testing the finished React page or running the whole project on another computer.
 
-**Still separate or unfinished:**
+**Still separate or unfinished in the current repo:**
 
-- **React login page:** The backend routes exist, and Vite can proxy requests, but the completed login UI and browser acceptance test are not part of this access integration yet.
-- **Audit service:** The access module does not yet call the shared audit service for login/logout events. William has been working on the audit-related functionality; its final API and integration need to be checked when that work is available. **William does not need to change his code just because this document says integration is pending. I will review and fix the connection myself.**
-- **Detection:** Uploading events through the authenticated ingestion route does not yet run detection rules DET-01 through DET-08 or create alerts. That will be connected in the detection work.
-- **Account creation screen/API:** We agreed to keep application-user creation database-managed for now. There is no finished admin registration screen or user-creation endpoint in this branch. **Nobody needs to rush to build one just because this guide mentions it.**
-- **Final deployment checks:** We still need to test the full UI flow, the project on multiple machines, and HTTPS/cookie behavior in whatever final environment we use. Local development currently runs the app on HTTP.
+- **React login page:** the backend routes exist and Vite can proxy requests, but the completed Login UI and browser acceptance test are not present in this `main` snapshot.
+- **Audit service:** login/logout now call the shared audit service. William's audit foundation is integrated with the newer backend modules.
+- **Detection:** accepted uploads now run DET-01 through DET-08 and can create linked alerts. The positive/normal acceptance fixtures still need their documented final results.
+- **Account creation screen/API:** the Admin user-management API now exists, but there is no self-registration feature or automatic first-Admin bootstrap. Use the local setup steps below for the first test Admin.
+- **Final deployment checks:** the local Caddy HTTPS entry point now exists. Browser login, cookie, authorization and other final integrated checks still require real frontend pages.
 
 **A very important teammate note:** If some other branch uses different names, fields, roles, URLs, or assumptions, please do not panic or feel you need to fix it on Hudson's behalf. I will go through the integrations and adjust what needs adjusting. I may have misunderstood a design detail in this guide, so ask Hudson or me before treating any ambiguous sentence as an assignment :3
 
@@ -240,7 +242,7 @@ curl -i -c /tmp/mini-siem-cookies.txt -b /tmp/mini-siem-cookies.txt \
   http://localhost:8080/api/v1/admin/ingest
 ```
 
-If it works, you'll see an upload summary with counts of accepted, rejected, and duplicate records. The result still says `detectionStatus: "PENDING"` until the detection engine is connected. Repeating the same upload can report duplicates because the earlier events were already saved.
+If it works, you'll see an upload summary with counts of accepted, rejected, duplicate records, new alerts and a `detectionStatus`. In the current backend, detection runs after ingestion, so a completed import normally reports `detectionStatus: "COMPLETED"` (or an error if detection fails). Repeating the same upload can report duplicates because the earlier events were already saved.
 
 To see who is signed in, call `GET /api/v1/session/me` using the same cookies. To log out, send `POST /api/v1/session/logout` with the current CSRF token and cookies. After logout, protected requests should ask you to sign in again.
 

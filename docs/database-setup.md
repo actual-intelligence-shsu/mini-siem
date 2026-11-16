@@ -1,5 +1,7 @@
 # Mini-SIEM Database Setup and Reference
 
+**Setting up the whole Mini-SIEM on a new laptop?** See [First-Time Setup](first-time-setup.md) for Java, React/Vite, local Admin creation and HTTPS. This page is the database reference only.
+
 **Which guide should I read?** Start with [Database Quickstart](database-quickstart.md). It has everything needed to start PostgreSQL, run Spring Boot, test the database, and shut down safely. **You can stop reading after the quickstart** if you're only trying to run the project.
 
 Use this page when you want to understand the database files, connect backend code, restore a backup, or solve a setup problem.

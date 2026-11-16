@@ -9,7 +9,7 @@ OKAY we have most of the backend now, but one thing the URS still asks for is **
 - `DATA-03` / `PERF-07`: an admin needs a clear retention/purge action for old events.
 - `DATA-04`: alert evidence and incident relationships need to stay consistent afterward.
 - `FR-29` / `SEC-05`: retention is audited, and Analysts can't erase audit history.
-- `REC-01..03` / `AC-11`: we already had backup/restore shell scripts. this branch makes their checksum check safer and adds a way to inspect the restored database. **A completed admin-triggered backup/restore API is STILL NOT in this branch, we might never get to that, we'll see if time allows us to or not**
+- `REC-01..03` / `AC-11`: we already had backup/restore shell scripts. this branch makes their checksum check safer and adds a way to inspect the restored database. **Big docs update note: the Admin backup POST route has since been added, but it still calls the host-side script and cannot run inside the HTTPS backend container as deployed. A web restore route is not present.**
 
 ## 2. two-step admin retention
 
@@ -99,7 +99,7 @@ bash scripts/db-backup.sh
 5. Run `bash scripts/db-integrity-check.sh > backups/after-restore-check.txt` and compare the two with `diff -u backups/before-restore-check.txt backups/after-restore-check.txt`. The test change should be gone and the earlier event/alert/incident links and counts should be back.
 6. Restart the backend and run `bash scripts/db-smoke-test.sh`. Save the commands/output and machine details for your AC-11 submission evidence.
 
-All this is an **operator (us) workflow**. It isn't safe to have an HTTP request run `pg_restore` while the same Spring Boot process is writing to PostgreSQL. The System Design calls for maintenance mode, allowlisted backup IDs, `backup_job` tracking, and auditable web-initiated backups/restores. **We have not implemented that yet**; these scripts/verification only cover the manual recovery path bc it's easier. We cant say full REC-01..03 are acceptance-complete until we prove the workflow and records recovery/audit evidence.
+All this is an **operator (us) workflow**. It isn't safe to have an HTTP request run `pg_restore` while the same Spring Boot process is writing to PostgreSQL. The System Design calls for maintenance mode, allowlisted backup IDs, `backup_job` tracking, and auditable web-initiated backups/restores. **A host-side Admin backup action and `backup_job` row now exist**, but the HTTPS container cannot execute that host script as configured; a restore API/maintenance barrier is not implemented. These scripts/verification still cover the manual recovery path bc it's easier. We cant say full REC-01..03 are acceptance-complete until we prove the workflow and records recovery/audit evidence.
 
 ## 5. tests and local setup
 
@@ -107,9 +107,9 @@ The branch adds real PostgreSQL integration tests for preview counts, received-v
 
 ## 6. what's still left after merging?
 
-- **Backend ops:** full ADMIN-controlled backup and restore jobs with `backup_job` status, audit on both success/failure, and a real maintenance barrier. We intentionally did NOT try to squeeze a dangerous online restore into this branch. (Manual scripts are useful in the meantime.)
-- **Network/security:** browser-facing HTTPS using our project CA; verify no bad trust settings or leaked local secrets.
-- **Testing:** 100k events / 2k alerts / 100 incidents, 10k import under 5 minutes, 5 users, 60 min stability, detection boundaries, and AC-11 restore evidence.
+- **Backend ops:** make the existing host-script Admin backup route work safely in the HTTPS deployment, and decide the supported restore/maintenance workflow. `backup_job` exists, but a complete Admin jobs list/restore API does not. We intentionally did NOT try to squeeze a dangerous online restore into this branch. (Manual scripts are useful in the meantime.)
+- **Network/security:** local browser HTTPS using our project CA now exists; still verify browser trust, real user cookies, role checks and no leaked secrets.
+- **Testing:** scale seed, 10k import, five-session backend benchmark and an isolated restore rehearsal now have tooling. Save actual results and finish the 60-minute browser-integrated stability, detection fixture evidence, and AC-11 final walkthrough.
 - **Frontend:** Login, Dashboard, Events, Alerts, Incidents, Reports and Admin pages (including a **two-step** retention confirmation form), all calling the real APIs!
 
 ## Windows note for the Admin Backup API (Kahner branch)

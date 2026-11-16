@@ -49,7 +49,7 @@ Alert statuses: `NEW`, `IN_REVIEW`, `ESCALATED`, `RESOLVED`, `DISMISSED`. Always
 |---|---|---|
 | Incident table / filters | `GET /api/v1/incidents` | `page`, `size`, `status`, `severity`, `ownerId` |
 | Click an incident | `GET /api/v1/incidents/{id}` | `incident`, `description`, `resolutionSummary`, linked `alerts`, `notes` |
-| New incident button | `POST /api/v1/incidents` | JSON `{"title":"Test case","description":"...","severity":"HIGH","alertIds":[]}`; optional `ownerId` |
+| New incident button | `POST /api/v1/incidents` | JSON `{"title":"Test case","description":"...","severity":"HIGH","alertIds":[123]}`; optional `ownerId`. Replace `123` with an **existing** alert ID from the alert list; 1 to 100 alerts are required |
 | Save details, assign owner, change status | `PATCH /api/v1/incidents/{id}` | JSON with `rowVersion` plus changed fields, e.g. `{"rowVersion":1,"status":"INVESTIGATING"}` |
 | Close incident | Same PATCH | Send `status:"CLOSED"` and a nonempty `resolutionSummary` |
 | Add alert links | `POST /api/v1/incidents/{id}/alerts` | JSON `{"rowVersion":1,"alertIds":[123]}` |

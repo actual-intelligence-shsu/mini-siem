@@ -1,5 +1,7 @@
 # Detection engine & alerts development guide :3
 
+**Big docs update:** This document started as a DET feature-branch guide. DET-01 through DET-08, incidents, dashboard/report APIs, and HTTPS are now present in the combined backend; references below to future branches or old test totals are historical. Follow [First-Time Setup](first-time-setup.md) to run the current app, and [Acceptance Foundation](acceptance-foundation.md) for the final rule fixtures.
+
 Hi guys!! We've reached the part where the Mini-SIEM stops being a box that just *stores* logs and starts being a box that *notices suspicious things*. BIG PROGRESS!!!!!
 
 **Friendly disclaimer:** This is a development explanation, not a promise that every planned feature is finished or that every security rule is production-grade (if the tests pass, it gets a LGTM in my eyes). I may have misunderstood part of the design esp bc i was doing this part late at night, so if anything sounds confusing please ask Erik (or whoever is working on that area)! The User Requirements Specification and System Design remain our central source of truth so if something isn't aligned plz lmk. You absolutely do not have to be deep in the weeds to understand this document :3
