@@ -18,6 +18,9 @@ chmod 700 local-certs
 
 openssl req -x509 -newkey rsa:3072 -nodes -sha256 -days 365 \
   -subj '/CN=Mini-SIEM Local Development CA' \
+  -addext 'basicConstraints=critical,CA:TRUE' \
+  -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+  -addext 'subjectKeyIdentifier=hash' \
   -keyout local-certs/ca.key -out local-certs/ca.crt
 openssl req -new -newkey rsa:3072 -nodes -sha256 \
   -subj '/CN=db' \
