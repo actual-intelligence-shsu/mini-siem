@@ -1,0 +1,13 @@
+{
+  "note": "Expected conditions for tests with isolated sources and databases.",
+  "rules": [
+    {"rule":"DET-01","category":"IAM","positive_rows":5,"control_rows":4,"minimum_severity":"MEDIUM","expectation":"at least 5 failed logins in 10 minutes"},
+    {"rule":"DET-02","category":"MFA","positive_rows":4,"control_rows":2,"minimum_severity":"HIGH","expectation":"3 denials followed by approval"},
+    {"rule":"DET-03","category":"IAM","positive_rows":1,"control_rows":1,"minimum_severity":"CRITICAL","expectation":"success for previously terminated account; import effective context first"},
+    {"rule":"DET-04","category":"WINDOWS","positive_rows":1,"control_rows":1,"minimum_severity":"HIGH","expectation":"privileged-group change"},
+    {"rule":"DET-05","category":"FIREWALL","positive_rows":10,"control_rows":9,"minimum_severity":"MEDIUM","expectation":"at least 10 denies and 5 distinct ports"},
+    {"rule":"DET-06","category":"FIREWALL","positive_rows":1,"control_rows":1,"minimum_severity":"MEDIUM","expectation":"unapproved outbound port"},
+    {"rule":"DET-07","category":"DNS","positive_rows":25,"control_rows":24,"minimum_severity":"MEDIUM","expectation":"at least 25 distinct subdomains"},
+    {"rule":"DET-08","category":"IAM","positive_rows":16,"control_rows":15,"minimum_severity":"LOW","expectation":"current bucket >=10, >=2x mean of six completed baseline periods"}
+  ]
+}
