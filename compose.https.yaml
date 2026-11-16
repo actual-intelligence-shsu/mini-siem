@@ -1,0 +1,38 @@
+# additive HTTPS demo deployment! just run with -f compose.yaml -f compose.https.yaml now
+# the original Compose file and local Java/Vite workflows remain unchanged (but if i somehow broke it for u, dm me)
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_NAME: ${DB_NAME:-mini_siem}
+      DB_USER: ${DB_USER:-siem_app}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_CA_CERT: /run/siem-certs/ca.crt
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: 'true'
+      SERVER_SERVLET_SESSION_COOKIE_HTTP_ONLY: 'true'
+    volumes:
+      - ./local-certs/ca.crt:/run/siem-certs/ca.crt:ro
+    # IMPORTANT: no 'ports:' here. The API is accessible only via the HTTPS proxy!!!
+
+  web:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - '127.0.0.1:8443:443'
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./local-certs/app-server.crt:/etc/certs/app-server.crt:ro
+      - ./local-certs/app-server.key:/etc/certs/app-server.key:ro
+      - ./frontend/dist:/srv:ro
+    # Only 8443 is published and only to localhost. Don't publish API port 8080. :)
