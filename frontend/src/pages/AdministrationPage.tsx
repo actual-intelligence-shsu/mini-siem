@@ -37,10 +37,10 @@ const tools = [
   'Backup/Restore',
 ] as const
 type AdminToolName = typeof tools[number]
-type AdminDialogName = Exclude<AdminToolName, 'Account Contexts' | 'Backup/Restore'>
+type AdminDialogName = Exclude<AdminToolName, 'Account Contexts'>
 
 function isDialogTool(label: AdminToolName): label is AdminDialogName {
-  return label !== 'Account Contexts' && label !== 'Backup/Restore'
+  return label !== 'Account Contexts'
 }
 type ImportResult = {
   accepted: number
@@ -1025,6 +1025,81 @@ async function writeWithCsrf<T>(
   })
 }
 
+function BackupRestore({ onBackup }: { onBackup: () => void }) {
+  const [backups, setBackups] = useState<{ filename: string }[] | null>(null)
+  const [selected, setSelected] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [created, setCreated] = useState('')
+  const [listError, setListError] = useState('')
+  const [backupError, setBackupError] = useState('')
+  const [revision, setRevision] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void requestJson<{ filename: string }[]>('/admin/backup', { signal: controller.signal })
+      .then(files => {
+        if (controller.signal.aborted) return
+        setBackups(files)
+        setListError('')
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        setListError(error instanceof Error ? error.message : 'Could not load backups.')
+      })
+    return () => controller.abort()
+  }, [revision])
+
+  async function createBackup() {
+    if (creating) return
+    setCreating(true)
+    setCreated('')
+    setBackupError('')
+    try {
+      const result = await writeWithCsrf<{ fileId: string }>('/admin/backup', {})
+      setCreated(result.fileId)
+      setRevision(current => current + 1)
+      onBackup()
+    } catch (error) {
+      setBackupError(error instanceof Error ? error.message : 'Could not create a backup.')
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const backup = backups?.find(file => file.filename === selected)
+
+  return (
+    <section className="admin-accounts" aria-labelledby="admin-backup-title">
+      <header className="admin-accounts-header">
+        <h2 id="admin-backup-title">Backup/Restore</h2>
+        <button type="button" disabled={creating} onClick={() => void createBackup()}>
+          {creating ? 'Creating Backup…' : 'Create Backup'}
+        </button>
+      </header>
+      <div className="admin-backup-content">
+        {created && <p role="status">Backup saved as {created}.</p>}
+        {backupError && <p role="alert">{backupError}</p>}
+        <label>
+          Choose a backup to restore
+          <select value={backup?.filename ?? ''} onChange={event => setSelected(event.target.value)}
+            disabled={!backups?.length}>
+            <option value="">{listError ? 'Backups unavailable' : !backups ? 'Loading backups…'
+              : backups.length ? 'Select a backup' : 'No stored backups'}</option>
+            {backups?.map(file => <option key={file.filename} value={file.filename}>{file.filename}</option>)}
+          </select>
+        </label>
+        {listError && <p role="alert">{listError}</p>}
+        {backup && (
+          <div className="admin-restore-command">
+            <p>Stop Spring Boot and any other writers. Then run this from the repo root in Git Bash and type <strong>RESTORE</strong> when prompted.</p>
+            <code>bash scripts/db-restore.sh backups/{backup.filename}</code>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export default function AdministrationPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [error, setError] = useState('')
@@ -1149,6 +1224,9 @@ export default function AdministrationPage() {
             <DetectionRules rules={overview.rules} onSave={handleRuleSave} inDialog />
           )}
           {toolDialog === 'Audit Log' && <FullAuditLog />}
+          {toolDialog === 'Backup/Restore' && (
+            <BackupRestore onBackup={() => setRevision(current => current + 1)} />
+          )}
         </AdminToolDialog>
       )}
     </>
