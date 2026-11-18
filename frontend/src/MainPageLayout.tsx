@@ -63,11 +63,8 @@ function MainPageLayout({ title, icon, children }: MainPageLayoutProps) {
 
             <button
               className="refresh-button"
-              onClick={() => {
-                const currentTime = Date.now()
-                setLastRefreshTime(currentTime)
-                setNow(currentTime)
-              }}
+              onClick={() => window.location.reload()}
+
             >
               <span>Refresh</span>
               <img src={refresh_icon} alt="" />
