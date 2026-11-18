@@ -1,7 +1,5 @@
 .reports-page {
-  width: 100%;
   min-width: 0;
-
   height: 92%;
 }
 
@@ -153,10 +151,10 @@
 .reports-body {
   display: flex;
   gap: 25px;
-  width: 100%;
   margin-left: 1%;
-  margin-top: 2%;
-  height: 84%;
+  padding-top: 2%;
+  height: auto;
+  border: 1px solid;
 }
 
 .report-totals {
@@ -207,15 +205,12 @@
 
 
 .report-category-card {
-  width: 50%;
-  max-width: 100%;
+  width: auto;
   min-width: 0;
-  flex-shrink: 1;
-
   background-color: #FFECF6;
   border: 3px solid #E0218A;
   border-radius: 13px;
-  overflow: hidden;
+  height: auto;
   align-self: flex-start;
 }
 
@@ -247,10 +242,17 @@
   color: #97135B;
 }
 
+.report-category-table-frame {
+  border: 0 solid #bb7b9e;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+}
+
 .report-category-table th {
   background-color: #F8B9DA;
   font-size: 20px;
   padding: 8px 3px;
+  
 }
 
 .report-category-table td {
@@ -285,24 +287,16 @@
 }
 
 .reports-category-column {
-  width: 33%;
   min-width: 0;
+  width: 40%;
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.reports-category-column .report-category-card {
-  width: 100%;
-}
-
-.reports-decoration {
-  width: 100%;
-}
-
 .reports-decoration img {
   display: block;
-  width: 100%;
+  width: auto;
   height: 100%;
   object-fit: contain;
   margin-top: -3%;
@@ -316,12 +310,12 @@
   flex-direction: column;
   gap: 10px;
   margin-top: -5%;
-  width: 50%;
+  width: 30%;
   height: 100%;
 }
 
 .report-severity-card {
-  width: 97%;
+
   background-color: #FFECF6;
   border: 3px solid #E0218A;
   border-radius: 15px;
