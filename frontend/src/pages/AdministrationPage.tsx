@@ -16,15 +16,17 @@ const tools = [
   'Audit Log',
   'Backup/Restore',
 ]
-const [counts, setCounts] = useState<AdminCounts | null>(null)
 
-const stats = [
+
+
+export default function AdministrationPage() {
+  const [counts, setCounts] = useState<AdminCounts | null>(null)
+  const stats = [
   { label: 'Total Logs', value: counts?.totalLogs },
   { label: 'Users', value: counts?.users },
   { label: 'Log Sources', value: counts?.logSources },
   { label: 'Active Rules', value: counts?.activeRules },
 ]
-export default function AdministrationPage() {
   return (
     <div className="admin-overview">
     <section className="admin-tools">
