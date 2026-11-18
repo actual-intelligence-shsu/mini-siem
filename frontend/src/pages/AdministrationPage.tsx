@@ -907,7 +907,7 @@ async function loadOverview(signal: AbortSignal): Promise<AdminOverview> {
       ruleId: string; name: string; defaultSeverity: Uppercase<DetectionRule['severity']>;
       enabled: boolean; settings: Record<string, RuleSettingValue>; settingRevisions: Record<string, number>
     }[]>('/admin/detections/rules', { signal }),
-    requestJson<{ content: AuditEntry[] }>('/admin/audit?page=0&size=10', { signal }),
+    requestJson<{ content: AuditEntry[] }>('/admin/audit?page=0&size=5', { signal }),
     requestJson<{ totalElements: number }>('/events?size=1', { signal }),
     requestJson<{ trend: { start: string; events: number; alerts: number }[] }>('/dashboard?period=7d', { signal }),
   ])
