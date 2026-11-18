@@ -29,16 +29,8 @@
 
 .title {
   color: #E0218A;
-  font-size: clamp(45px, 6vw, 90px);
-  font-weight: 400;
-  font-family: 'Pacifico', cursive;
-  line-height: 1.4;
   text-align: center;
-  margin: 0 0 55px;
   position: relative;
-  z-index: 1;
-  letter-spacing: 7px;
-  -webkit-text-stroke: 2px white;
 }
 
 .login_fields{
