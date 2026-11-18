@@ -4,6 +4,7 @@ import totalLogsIcon from '../assets/Total_Logs.svg'
 import usersIcon from '../assets/Users_Icon.svg'
 import logSourcesIcon from '../assets/Log_Sources.svg'
 import activeRulesIcon from '../assets/Active_Rules.svg'
+import detectionRulesIcon from '../assets/Detection_Rules.svg'
 import importLogsIcon from '../assets/Import_Logs.svg'
 import uploadCloudIcon from '../assets/cloud_upload.svg'
 import recentAdminActivityIcon from '../assets/Recent_Admin_Activity.svg'
@@ -435,6 +436,101 @@ function LogSources({
     </section>
   )
 }
+type DetectionRule = {
+  id: string
+  name: string
+  severity: 'Low' | 'Medium' | 'High' | 'Critical'
+  enabled: boolean
+  lastUpdated: string
+}
+
+const sampleRules: DetectionRule[] = [
+  {
+    id: '1',
+    name: 'Multiple Failed Logins',
+    severity: 'High',
+    enabled: true,
+    lastUpdated: 'Nov 15, 2026, 12:00 PM',
+  },
+  {
+    id: '2',
+    name: 'Suspicious Login Location',
+    severity: 'Medium',
+    enabled: true,
+    lastUpdated: 'Nov 15, 2026, 12:00 PM',
+  },
+  {
+    id: '3',
+    name: 'Malware Signature Match',
+    severity: 'Critical',
+    enabled: true,
+    lastUpdated: 'Nov 15, 2026, 12:00 PM',
+  },
+]
+
+function DetectionRules({
+  rules,
+  onCreateRule,
+}: {
+  rules: DetectionRule[]
+  onCreateRule?: () => void
+}) {
+  return (
+    <section
+      className="admin-accounts admin-rules"
+      aria-labelledby="admin-rules-title"
+    >
+      <header className="admin-accounts-header">
+        <h2 id="admin-rules-title">
+          <img src={detectionRulesIcon} alt="" />
+          Detection Rules
+        </h2>
+
+        <button type="button" onClick={onCreateRule} disabled={!onCreateRule}>
+          <img src={addHeartIcon} alt="" aria-hidden="true" />
+          <span>Create Rule</span>
+        </button>
+      </header>
+
+      <div className="admin-rules-scroll">
+        <table aria-labelledby="admin-rules-title">
+          <thead>
+            <tr>
+              <th scope="col">Rule Name</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Status</th>
+              <th scope="col">Last Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rules.map(rule => (
+              <tr key={rule.id}>
+                <td>{rule.name}</td>
+                <td>
+                  <span className="account-badge" data-severity={rule.severity}>
+                    {rule.severity}
+                  </span>
+                </td>
+                <td>
+                  <span className="account-badge" data-active={rule.enabled}>
+                    {rule.enabled ? '✓ Enabled' : '⊗ Disabled'}
+                  </span>
+                </td>
+                <td>{rule.lastUpdated}</td>
+              </tr>
+            ))}
+
+            {rules.length === 0 && (
+              <tr>
+                <td colSpan={4}>No detection rules configured.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
 
 export default function AdministrationPage() {
   const [counts] = useState<AdminCounts | null>(null)
@@ -477,6 +573,7 @@ export default function AdministrationPage() {
         <UserAccounts users={sampleUsers}
         onAddUser={() => window.alert('Add User clicked')} />
         <LogSources sources={sampleLogSources} />
+        <DetectionRules rules={sampleRules} />
       </div>
     </div>
   )
