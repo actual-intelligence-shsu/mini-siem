@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import "../css/Login.css";
 import { get_user_login, type User } from "../api/auth";
 
@@ -9,7 +8,6 @@ type login_account = {
 };
 
 export default function Login({ c_user }: login_account){
-  const navigate = useNavigate();
   const [username, Username] = useState("");
   const [password, Password] = useState("");
   const [error, issue] = useState("");
@@ -24,7 +22,6 @@ export default function Login({ c_user }: login_account){
       const user = await get_user_login(username.trim(),password);
 
       c_user(user);
-      navigate("/dashboard", {replace: true});
     } catch (err) {
       if(err instanceof Error){
         issue(err.message);
