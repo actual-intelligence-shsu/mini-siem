@@ -36,12 +36,7 @@ const tools = [
   'Audit Log',
   'Backup/Restore',
 ] as const
-type AdminToolName = typeof tools[number]
-type AdminDialogName = Exclude<AdminToolName, 'Account Contexts'>
-
-function isDialogTool(label: AdminToolName): label is AdminDialogName {
-  return label !== 'Account Contexts'
-}
+type AdminDialogName = typeof tools[number]
 type ImportResult = {
   accepted: number
   rejected: number
@@ -293,17 +288,49 @@ type AdminUser = {
   active: boolean
 }
 
+function useDirectoryPreview(extraHeight: number) {
+  const table = useRef<HTMLTableElement>(null)
+  const [extraRows, setExtraRows] = useState(0)
+
+  useEffect(() => {
+    const row = table.current?.tBodies[0]?.rows[0]
+    if (!row || extraHeight <= 0) return
+
+    const observer = new ResizeObserver(() => {
+      const height = row.getBoundingClientRect().height
+      const stacked = window.matchMedia('(max-width: 680px)').matches
+      setExtraRows(!stacked && height > 0 ? Math.floor(extraHeight / height) : 0)
+    })
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [extraHeight])
+
+  return { table, extraRows: extraHeight > 0 ? extraRows : 0 }
+}
+
+function directoryPreview<T extends { active: boolean }>(entries: T[], extraRows: number) {
+  const active = entries.filter(entry => entry.active)
+  const limit = Math.min(active.length, 3) + extraRows
+  if (limit <= active.length) return active.slice(0, limit)
+  return [...active, ...entries.filter(entry => !entry.active)].slice(0, limit)
+}
+
 function UserAccounts({
   users,
   onAddUser,
   full = false,
+  extraHeight = 0,
+  onFormHeightChange,
 }: {
   users: AdminUser[]
   onAddUser: (fields: FormData) => Promise<void>
   full?: boolean
+  extraHeight?: number
+  onFormHeightChange?: (height: number) => void
 }) {
   const titleId = full ? 'admin-accounts-dialog-title' : 'admin-accounts-title'
-  const visibleUsers = full ? users : users.filter(user => user.active).slice(0, 3)
+  const { table, extraRows } = useDirectoryPreview(extraHeight)
+  const visibleUsers = full ? users : directoryPreview(users, extraRows)
   return (
     <section className="admin-accounts" aria-labelledby={titleId}>
       <CreateAdminRecord
@@ -311,6 +338,7 @@ function UserAccounts({
         label="Add User"
         onSave={onAddUser}
         initiallyOpen={full}
+        onFormHeightChange={onFormHeightChange}
       >
         <label>Username <input name="username" required /></label>
         <label>
@@ -328,7 +356,7 @@ function UserAccounts({
 
       <div className="admin-directory-scroll" tabIndex={full ? 0 : undefined} role={full ? 'region' : undefined}
         aria-label={full ? 'User accounts table' : undefined}>
-      <table aria-labelledby={titleId}>
+      <table ref={table} aria-labelledby={titleId}>
         <thead>
           <tr>
             <th scope="col">Username</th>
@@ -365,16 +393,23 @@ function UserAccounts({
     </section>
   )
 }
-function RecentAdminActivity({ activities, full = false }: { activities: AdminActivity[]; full?: boolean }) {
+function RecentAdminActivity({ activities, full = false, children, footer, emptyMessage }: {
+  activities: AdminActivity[] | null
+  full?: boolean
+  children?: ReactNode
+  footer?: ReactNode
+  emptyMessage?: string
+}) {
   const titleId = full ? 'admin-audit-dialog-title' : 'admin-activity-title'
   return (
-    <section className="admin-activity" aria-labelledby={titleId}>
+    <section className={full ? 'admin-activity admin-audit-panel' : 'admin-activity'} aria-labelledby={titleId}>
       <h2 id={titleId}>
         <img src={recentAdminActivityIcon} alt="" />
         {full ? 'Audit Log' : 'Recent Administrative Activity'}
       </h2>
 
-      <div className="admin-activity-scroll" tabIndex={full ? 0 : undefined} role={full ? 'region' : undefined}
+      {children}
+      {activities && <div className="admin-activity-scroll" tabIndex={full ? 0 : undefined} role={full ? 'region' : undefined}
         aria-label={full ? 'Audit log table' : undefined}>
         <table aria-labelledby={titleId}>
           <thead>
@@ -404,12 +439,13 @@ function RecentAdminActivity({ activities, full = false }: { activities: AdminAc
 
             {activities.length === 0 && (
               <tr>
-                <td colSpan={5}>No administrative activity yet.</td>
+                <td colSpan={5}>{emptyMessage ?? 'No administrative activity yet.'}</td>
               </tr>
             )}
           </tbody>
         </table>
-      </div>
+      </div>}
+      {footer}
     </section>
   )
 }
@@ -424,13 +460,18 @@ function LogSources({
   sources,
   onAddSource,
   full = false,
+  extraHeight = 0,
+  onFormHeightChange,
 }: {
   sources: LogSource[]
   onAddSource: (fields: FormData) => Promise<void>
   full?: boolean
+  extraHeight?: number
+  onFormHeightChange?: (height: number) => void
 }) {
   const titleId = full ? 'admin-sources-dialog-title' : 'admin-log-sources-title'
-  const visibleSources = full ? sources : sources.filter(source => source.active).slice(0, 3)
+  const { table, extraRows } = useDirectoryPreview(extraHeight)
+  const visibleSources = full ? sources : directoryPreview(sources, extraRows)
   return (
     <section className="admin-accounts" aria-labelledby={titleId}>
       <CreateAdminRecord
@@ -438,6 +479,7 @@ function LogSources({
         label="Add Source"
         onSave={onAddSource}
         initiallyOpen={full}
+        onFormHeightChange={onFormHeightChange}
       >
         <label>Source name <input name="name" maxLength={100} required /></label>
         <label>
@@ -454,7 +496,7 @@ function LogSources({
 
       <div className="admin-directory-scroll" tabIndex={full ? 0 : undefined} role={full ? 'region' : undefined}
         aria-label={full ? 'Log sources table' : undefined}>
-      <table aria-labelledby={titleId}>
+      <table ref={table} aria-labelledby={titleId}>
         <thead>
           <tr>
             <th scope="col">Source Name</th>
@@ -736,16 +778,6 @@ type AdminOverview = {
   activity: AdminActivity[]
 }
 
-async function requestJson<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, { ...options, credentials: 'include' })
-
-  if (response.status === 401) throw new Error('Sign in with a backend admin account to load Administration.')
-  if (response.status === 403) throw new Error('Administrator access is required to load this page.')
-  if (!response.ok) throw new Error(`Request failed for ${path} (HTTP ${response.status}).`)
-
-  return response.json()
-}
-
 type AuditEntry = {
   auditId: number
   occurredAt: string
@@ -787,6 +819,9 @@ function AdminToolDialog({ name, onClose, children }: {
   children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const dialogStyle = name === 'Backup/Restore' ? ' admin-tool-dialog--backup'
+    : name === 'Account Contexts' ? ' admin-tool-dialog--contexts'
+    : name === 'Audit Log' ? ' admin-tool-dialog--audit' : ''
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
   }, [])
@@ -794,7 +829,7 @@ function AdminToolDialog({ name, onClose, children }: {
   return (
     <dialog
       ref={dialog}
-      className={name === 'Backup/Restore' ? 'admin-tool-dialog admin-tool-dialog--backup' : 'admin-tool-dialog'}
+      className={`admin-tool-dialog${dialogStyle}`}
       aria-label={name}
       onClose={onClose}
       onClick={event => {
@@ -854,21 +889,31 @@ function FullAuditLog() {
     setQuery(next)
   }
 
+  const pagination = result && result.totalPages > 1 && (
+    <div className="admin-tool-dialog-actions admin-audit-pagination">
+      <button type="button" disabled={page === 0} onClick={() => load({ ...query, page: page - 1 })}>Previous</button>
+      <span>Page {page + 1} of {result.totalPages}</span>
+      <button type="button" disabled={page + 1 >= result.totalPages}
+        onClick={() => load({ ...query, page: page + 1 })}>Next</button>
+    </div>
+  )
+
   return (
-    <>
+    <RecentAdminActivity
+      full
+      activities={result ? result.content.map(toAdminActivity) : null}
+      emptyMessage={text || date ? 'No audit entries match your search.' : undefined}
+      footer={pagination}
+    >
       <form className="admin-audit-search" onSubmit={event => {
         event.preventDefault()
         load({ page: 0, text: draftText.trim(), date: draftDate })
       }}>
-        <label>
-          Search audit log
-          <input type="search" value={draftText} onChange={event => setDraftText(event.target.value)}
-            placeholder="User, action, or target" />
-        </label>
-        <label>
-          Date
-          <input type="date" value={draftDate} onChange={event => setDraftDate(event.target.value)} />
-        </label>
+        <input type="search" aria-label="Search by user, action, or target"
+          value={draftText} onChange={event => setDraftText(event.target.value)}
+          placeholder="User, action, or target" />
+        <input type="date" aria-label="Filter by date" value={draftDate}
+          onChange={event => setDraftDate(event.target.value)} />
         <button type="submit">Search</button>
         {(draftText || draftDate || text || date) && (
           <button type="button" onClick={() => {
@@ -878,20 +923,9 @@ function FullAuditLog() {
           }}>Clear</button>
         )}
       </form>
-      {error && <p role="alert">{error}</p>}
-      {!error && !result && <p role="status">Loading</p>}
-      {result && (text || date) && result.content.length === 0 ? (
-        <p role="status">No audit entries match your search.</p>
-      ) : result && <RecentAdminActivity activities={result.content.map(toAdminActivity)} full />}
-      {result && result.totalPages > 1 && (
-        <div className="admin-tool-dialog-actions">
-          <button type="button" disabled={page === 0} onClick={() => load({ ...query, page: page - 1 })}>Previous</button>
-          <span>Page {page + 1} of {result.totalPages}</span>
-          <button type="button" disabled={page + 1 >= result.totalPages}
-            onClick={() => load({ ...query, page: page + 1 })}>Next</button>
-        </div>
-      )}
-    </>
+      {error && <p className="admin-list-hint" role="alert">{error}</p>}
+      {!error && !result && <p className="admin-list-hint" role="status">Loading</p>}
+    </RecentAdminActivity>
   )
 }
 
@@ -955,16 +989,29 @@ async function loadOverview(signal: AbortSignal): Promise<AdminOverview> {
   }
 }
 
-function CreateAdminRecord({ heading, label, onSave, children, initiallyOpen = false }: {
+function CreateAdminRecord({ heading, label, onSave, children, initiallyOpen = false, onFormHeightChange }: {
   heading: ReactNode
   label: string
   onSave: (fields: FormData) => Promise<void>
   children: ReactNode
   initiallyOpen?: boolean
+  onFormHeightChange?: (height: number) => void
 }) {
   const [open, setOpen] = useState(initiallyOpen)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const form = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    const panel = form.current
+    if (!panel || !onFormHeightChange) return
+    const observer = new ResizeObserver(() => onFormHeightChange(panel.getBoundingClientRect().height))
+    observer.observe(panel)
+    return () => {
+      observer.disconnect()
+      onFormHeightChange(0)
+    }
+  }, [open, onFormHeightChange])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -995,7 +1042,7 @@ function CreateAdminRecord({ heading, label, onSave, children, initiallyOpen = f
         </button>
       </header>
       {open && (
-        <form className="admin-record-form" onSubmit={submit} aria-label={label}>
+        <form ref={form} className="admin-record-form" onSubmit={submit} aria-label={label}>
           <fieldset disabled={saving}>
             {children}
             <div className="admin-record-actions">
@@ -1010,10 +1057,29 @@ function CreateAdminRecord({ heading, label, onSave, children, initiallyOpen = f
   )
 }
 
+class AdminRequestError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function requestJson<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, { ...options, credentials: 'include' })
+
+  if (response.status === 401) throw new Error('Sign in with a backend admin account to load Administration.')
+  if (response.status === 403) throw new Error('Administrator access is required to load this page.')
+  if (!response.ok) throw new AdminRequestError(response.status, `Request failed for ${path} (HTTP ${response.status}).`)
+
+  return response.json()
+}
+
 async function writeWithCsrf<T>(
   path: string,
   payload: FormData | Record<string, FormDataEntryValue | RuleSettingValue | boolean | null>,
-  method: 'POST' | 'PUT' = 'POST',
+  method: 'POST' | 'PUT' | 'PATCH' = 'POST',
 ) {
   const csrf = await requestJson<{ headerName: string; token: string }>('/session/csrf')
   const headers = new Headers({ [csrf.headerName]: csrf.token })
@@ -1023,6 +1089,256 @@ async function writeWithCsrf<T>(
     headers,
     body: payload instanceof FormData ? payload : JSON.stringify(payload),
   })
+}
+
+const accountStatuses = ['ACTIVE', 'INACTIVE', 'TERMINATED', 'UNKNOWN'] as const
+const contextPageSize = 25
+
+type AccountContext = {
+  accountId: number
+  accountKey: string
+  rowVersion: number
+  revisionNo: number
+  status: typeof accountStatuses[number]
+  department: string | null
+  privileged: boolean
+  effectiveAt: string
+}
+
+type AccountContextList = { accounts: AccountContext[]; total: number }
+type AccountContextImportResult = {
+  added: number
+  updated: number
+  unchanged: number
+  rejected: number
+  rejectedRows: { rowNumber: number; reason: string }[]
+}
+
+function initialEffectiveTime(context: AccountContext | 'new') {
+  const earliest = context === 'new' ? Date.now() : Math.max(Date.now(), Date.parse(context.effectiveAt) + 60000)
+  const date = new Date(earliest)
+  return new Date(earliest - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+function AccountContextsPanel({ onSaved }: { onSaved: () => void }) {
+  const csvInput = useRef<HTMLInputElement>(null)
+  const [page, setPage] = useState(0)
+  const [revision, setRevision] = useState(0)
+  const [list, setList] = useState<AccountContextList | null>(null)
+  const [editing, setEditing] = useState<AccountContext | 'new' | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [listError, setListError] = useState('')
+  const [formError, setFormError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [importResult, setImportResult] = useState<AccountContextImportResult | null>(null)
+  const busy = saving || importing
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void requestJson<AccountContextList>(`/admin/context?page=${page}&size=${contextPageSize}`, {
+      signal: controller.signal,
+    }).then(data => {
+      if (!controller.signal.aborted) setList(data)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setListError(error instanceof Error ? error.message : 'Could not load account contexts.')
+      }
+    })
+    return () => controller.abort()
+  }, [page, revision])
+
+  function editContext(context: AccountContext | 'new' | null) {
+    setEditing(context)
+    setFormError('')
+    setNotice('')
+  }
+
+  function loadPage(next: number) {
+    setList(null)
+    setListError('')
+    setPage(next)
+    setRevision(current => current + 1)
+  }
+
+  async function saveContext(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!editing || busy) return
+
+    const fields = new FormData(event.currentTarget)
+    const effectiveAt = new Date(String(fields.get('effectiveAt') ?? ''))
+    if (!Number.isFinite(effectiveAt.getTime())) {
+      setFormError('Enter a valid effective date and time.')
+      return
+    }
+    if (editing !== 'new' && effectiveAt.getTime() <= Date.parse(editing.effectiveAt)) {
+      setFormError('The new effective time must be later than the current revision.')
+      return
+    }
+    const details = {
+      status: fields.get('status'),
+      department: String(fields.get('department') ?? '').trim() || null,
+      privileged: fields.has('privileged'),
+      effectiveAt: effectiveAt.toISOString(),
+    }
+
+    setSaving(true)
+    setFormError('')
+    try {
+      const saved = editing === 'new'
+        ? await writeWithCsrf<AccountContext>('/admin/context', {
+          ...details, accountKey: String(fields.get('accountKey') ?? '').trim(),
+        })
+        : await writeWithCsrf<AccountContext>(`/admin/context/${editing.accountId}`, {
+          ...details, expectedVersion: editing.rowVersion,
+        }, 'PATCH')
+      setEditing(null)
+      setNotice(`Saved ${saved.accountKey}, revision ${saved.revisionNo}.`)
+      loadPage(page)
+      onSaved()
+    } catch (error) {
+      if (error instanceof AdminRequestError && error.status === 409) {
+        setFormError(editing === 'new' ? 'That account already exists. Open its row to edit it.'
+          : 'The account changed. Cancel and reopen the row to use its latest revision.')
+        loadPage(page)
+      } else {
+        setFormError(error instanceof Error ? error.message : 'Could not save the account context.')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function importContexts(file: File) {
+    if (busy) return
+    setFormError('')
+    setNotice('')
+    setImportResult(null)
+    if (!file.name.toLowerCase().endsWith('.csv') || file.size === 0 || file.size > 2_000_000) {
+      setFormError('Choose a nonempty CSV file no larger than 2 MB.')
+      return
+    }
+
+    const body = new FormData()
+    body.append('file', file)
+    setImporting(true)
+    try {
+      setImportResult(await writeWithCsrf<AccountContextImportResult>('/admin/context/import', body))
+      loadPage(0)
+      onSaved()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Could not import account contexts.')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  const currentContext = editing && editing !== 'new' ? editing : null
+  const totalPages = list ? Math.ceil(list.total / contextPageSize) : 0
+
+  return (
+    <section className="admin-accounts admin-contexts-panel" aria-labelledby="account-contexts-title">
+      <header className="admin-accounts-header">
+        <h2 id="account-contexts-title"><img src={userAccountsIcon} alt="" />Account Contexts</h2>
+        <button type="button" disabled={busy} onClick={() => editContext('new')}>
+          <img src={addHeartIcon} alt="" /> Add Account Context
+        </button>
+      </header>
+      {notice && <p className="admin-list-hint" role="status">{notice}</p>}
+      {importResult && (
+        <div className="admin-list-hint">
+          <p role="status">Added {importResult.added}, updated {importResult.updated}, unchanged {importResult.unchanged}, rejected {importResult.rejected}.</p>
+          {importResult.rejectedRows.length > 0 && (
+            <details>
+              <summary>Rejected rows</summary>
+              <ul>
+                {importResult.rejectedRows.map(row => <li key={row.rowNumber}>Row {row.rowNumber}: {row.reason}</li>)}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+      {editing && (
+        <form key={currentContext?.accountId ?? 'new'} className="admin-record-form" onSubmit={saveContext}>
+          <fieldset disabled={busy}>
+            <label>
+              Account
+              <input name="accountKey" defaultValue={currentContext?.accountKey} readOnly={!!currentContext}
+                maxLength={150} required />
+            </label>
+            <label>
+              Status
+              <select name="status" defaultValue={currentContext?.status ?? 'ACTIVE'}>
+                {accountStatuses.map(status => <option key={status} value={status}>{status}</option>)}
+              </select>
+            </label>
+            <label>Department <input name="department" defaultValue={currentContext?.department ?? ''} maxLength={100} /></label>
+            <label>
+              Effective date and time (local)
+              <input name="effectiveAt" type="datetime-local" defaultValue={initialEffectiveTime(editing)} required />
+            </label>
+            <label className="admin-record-checkbox">
+              <input name="privileged" type="checkbox" defaultChecked={currentContext?.privileged} /> Privileged account
+            </label>
+            <div className="admin-record-actions">
+              {editing === 'new' && (
+                <>
+                  <input ref={csvInput} type="file" accept=".csv,text/csv" hidden onChange={event => {
+                    const file = event.currentTarget.files?.[0]
+                    event.currentTarget.value = ''
+                    if (file) void importContexts(file)
+                  }} />
+                  <button type="button" onClick={() => csvInput.current?.click()}>
+                    {importing ? 'Importing CSV…' : 'Import CSV'}
+                  </button>
+                </>
+              )}
+              <button type="submit">{saving ? 'Saving…' : 'Save Account Context'}</button>
+              <button type="button" onClick={() => editContext(null)}>Cancel</button>
+            </div>
+          </fieldset>
+          {formError && <p role="alert">{formError}</p>}
+        </form>
+      )}
+      {listError && <p className="admin-list-hint" role="alert">{listError}</p>}
+      {!list && !listError && <p className="admin-list-hint" role="status">Loading account contexts…</p>}
+      {list && (
+        <div className="admin-directory-scroll" tabIndex={0} role="region" aria-label="Account contexts table">
+          <table aria-labelledby="account-contexts-title">
+            <thead>
+              <tr>
+                <th scope="col">Account</th><th scope="col">Status</th><th scope="col">Department</th>
+                <th scope="col">Privileged</th><th scope="col">Effective</th><th scope="col">Revision</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.accounts.map(context => (
+                <tr key={context.accountId}>
+                  <td>{context.accountKey}</td>
+                  <td>{context.status}</td>
+                  <td>{context.department || '—'}</td>
+                  <td>{context.privileged ? 'Yes' : 'No'}</td>
+                  <td>{new Date(context.effectiveAt).toLocaleString()}</td>
+                  <td>{context.revisionNo}</td>
+                  <td><button className="admin-context-edit" type="button" disabled={busy}
+                    aria-label={`Edit ${context.accountKey}`} onClick={() => editContext(context)}>Edit</button></td>
+                </tr>
+              ))}
+              {list.accounts.length === 0 && <tr><td colSpan={7}>No account contexts yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {totalPages > 1 && (
+        <div className="admin-tool-dialog-actions">
+          <button type="button" disabled={page === 0 || busy} onClick={() => loadPage(page - 1)}>Previous</button>
+          <span>Page {page + 1} of {totalPages}</span>
+          <button type="button" disabled={page + 1 >= totalPages || busy} onClick={() => loadPage(page + 1)}>Next</button>
+        </div>
+      )}
+    </section>
+  )
 }
 
 function BackupRestore({ onBackup }: { onBackup: () => void }) {
@@ -1135,6 +1451,8 @@ export default function AdministrationPage() {
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [toolDialog, setToolDialog] = useState<AdminDialogName | null>(null)
+  const [userFormHeight, setUserFormHeight] = useState(0)
+  const [sourceFormHeight, setSourceFormHeight] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -1207,9 +1525,7 @@ export default function AdministrationPage() {
 
           <div className="admin-tools-buttons">
             {tools.map(label => (
-              <button key={label} type="button" disabled={!isDialogTool(label)} aria-haspopup={isDialogTool(label) ? 'dialog' : undefined} onClick={() => {
-                if (isDialogTool(label)) setToolDialog(label)
-              }}>
+              <button key={label} type="button" aria-haspopup="dialog" onClick={() => setToolDialog(label)}>
                 {label}
               </button>
             ))}
@@ -1234,8 +1550,10 @@ export default function AdministrationPage() {
         </div>
         <RecentAdminActivity activities={overview.activity} />
         <div className="admin-management-row">
-          <UserAccounts users={overview.users} onAddUser={handleAddUser} />
-          <LogSources sources={overview.sources} onAddSource={handleAddSource} />
+          <UserAccounts users={overview.users} onAddUser={handleAddUser}
+            extraHeight={sourceFormHeight - userFormHeight} onFormHeightChange={setUserFormHeight} />
+          <LogSources sources={overview.sources} onAddSource={handleAddSource}
+            extraHeight={userFormHeight - sourceFormHeight} onFormHeightChange={setSourceFormHeight} />
           <DetectionRules rules={overview.rules} onSave={handleRuleSave} />
         </div>
       </div>
@@ -1254,6 +1572,9 @@ export default function AdministrationPage() {
             <DetectionRules rules={overview.rules} onSave={handleRuleSave} inDialog />
           )}
           {toolDialog === 'Audit Log' && <FullAuditLog />}
+          {toolDialog === 'Account Contexts' && (
+            <AccountContextsPanel onSaved={() => setRevision(current => current + 1)} />
+          )}
           {toolDialog === 'Backup/Restore' && (
             <BackupRestore onBackup={() => setRevision(current => current + 1)} />
           )}
