@@ -1,80 +1,45 @@
 export type User = {
-  userId: number;
-  username: string;
-  role: string;
-};
-
-function get_user_cookie(){
-  const cookie = document.cookie.split('; ')
-    for (let i = 0; i < cookie.length; i++) {
-      if (cookie[i].startsWith('XSRF-TOKEN=')) {
-        return decodeURIComponent(cookie[i].substring(11));
-      }
-    }
-  return ""
+  userId: number
+  username: string
+  role: 'ADMIN' | 'ANALYST'
 }
 
-export async function get_user_login(username:string, password:string): Promise<User> {
-  const cookie = get_user_cookie();
-
-  const headers: Record<string, string> = {
-    "content-type": "application/json",
-  };
-
-  if(cookie){
-    headers["X-XSRF-TOKEN"] = cookie;
-  }
-
-  const response = await fetch("/api/v1/session/login",{
-    method: "POST",
-    credentials: "include",
-    headers: headers,
-    body: JSON.stringify({username,password})
-  });
-
-  if(response.status === 401){
-    throw new Error(response.statusText);
-  }
-
-  if(response.status === 403){
-    throw new Error(response.statusText);
-  }
-
-  if(response.status === 429){
-    throw new Error(response.statusText);
-  }
-  return await response.json() as User;
+async function getCsrf() {
+  const response = await fetch('/api/v1/session/csrf', { credentials: 'include' })
+  if (!response.ok) throw new Error(`Could not get a session token (HTTP ${response.status}).`)
+  const { headerName, token }: { headerName: string; token: string } = await response.json()
+  return { [headerName]: token }
 }
 
-export async function get_user_logout(){
-  const cookie = get_user_cookie();
-  const headers: Record<string, string> = {};
-
-  if(cookie) {
-    headers["X-XSRF-TOKEN"] = cookie;
-  }
-
-  const response = await fetch("/api/v1/session/logout",{
-    method: "POST",
-    credentials: "include",
-    headers: headers
+export async function get_user_login(username: string, password: string): Promise<User> {
+  const csrf = await getCsrf()
+  const response = await fetch('/api/v1/session/login', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify({ username, password }),
   })
-  if(!response.ok){
-    throw new Error("");
+
+  if (response.status === 401) throw new Error('Check your username and password.')
+  if (!response.ok) throw new Error(`Sign-in failed (HTTP ${response.status}).`)
+  return response.json()
+}
+
+export async function get_user_logout() {
+  const csrf = await getCsrf()
+  const response = await fetch('/api/v1/session/logout', {
+    method: 'POST',
+    credentials: 'include',
+    headers: csrf,
+  })
+  if (response.status !== 401 && !response.ok) {
+    throw new Error(`Sign-out failed (HTTP ${response.status}).`)
   }
 }
 
-export async function get_user_info(): Promise<User | null> {
-  const response = await fetch("/api/v1/session/me",{
-    method: "GET",
-    credentials: "include"
-  });
-
-  if(response.status === 401){
-    throw new Error(response.statusText);
-  }
-  if(response.status === 403){
-    throw new Error(response.statusText);
-  }
-  return await response.json() as User;
+export async function get_user_info(signal?: AbortSignal): Promise<User | null> {
+  const response = await fetch('/api/v1/session/me', { credentials: 'include', signal })
+  if (response.status === 401) return null
+  if (!response.ok) throw new Error(`Could not check your session (HTTP ${response.status}).`)
+  return response.json()
 }
