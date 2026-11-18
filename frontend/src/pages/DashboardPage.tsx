@@ -50,13 +50,13 @@ const trendData = [
 
 export default function DashboardPage() {
 
-  const [incidentCounts, setIncidentCounts] = useState({
+  const [incidentCounts] = useState({
     open: 0,
     inProgress: 0,
     closed: 0
   })
 
-  const [alertCounts, setAlertCounts] = useState({  //alert count variables
+  const [alertCounts] = useState({  //alert count variables
     critical: 0,
     high: 0,
     medium: 0,
