@@ -325,7 +325,6 @@
   background-color: #FFECF6;
   border: 3px solid #E0218A;
   border-radius: 15px;
-  /*overflow: hidden;*/
   height: auto;
 }
 
@@ -425,7 +424,8 @@
   background-color: #FFECF6;
   border: 3px solid #E0218A;
   border-radius: 15px;
-  height: 57%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .report-activity-heading {
