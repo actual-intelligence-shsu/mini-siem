@@ -15,6 +15,7 @@ import IncidentsPage from './IncidentsPage'
 import ReportsPage from './ReportsPage'
 import AdministrationPage from './AdministrationPage'
 import Login from './Login'
+import not_found from './404'
 
 const pages = [
   { path: '/dashboard', title: 'Dashboard', icon: homeIcon, Page: DashboardPage },
@@ -23,6 +24,7 @@ const pages = [
   { path: '/incidents', title: 'Incidents', icon: incidentsIcon, Page: IncidentsPage },
   { path: '/reports', title: 'Reports', icon: reportsIcon, Page: ReportsPage },
   { path: '/administration', title: 'Administration', icon: administrationIcon, Page: AdministrationPage, adminOnly: true },
+  { path: '/not_found', title:'404 Page Not Found', icon:administrationIcon, Page:not_found}
 ]
 
 export default function App() {
@@ -81,7 +83,7 @@ export default function App() {
           </MainPageLayout>
         ) : <Navigate to="/" replace />} />
       ))}
-      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/'} replace />} />
+      <Route path="*" element={<Navigate to={user ? '/not_found' : '/'} replace />} />
     </Routes>
   )
 }
