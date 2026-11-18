@@ -1,6 +1,9 @@
 .reports-page {
   min-width: 0;
-  height: 92%;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .reports-heading {
@@ -154,8 +157,8 @@
   margin-left: 1%;
   padding-top: 2%;
   height: 81%;
-  width: 90%
-  border: 1px solid;
+  width: 90%;
+
 }
 
 .report-totals {
@@ -253,7 +256,7 @@
   background-color: #F8B9DA;
   font-size: 20px;
   padding: 8px 3px;
-  
+
 }
 
 .report-category-table td {
@@ -306,10 +309,10 @@
 .reports-right-column {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: -5%;
+  gap: 25px;
+  margin-top: -6%;
   width: 52%;
-  height: auto;
+  height: 100%;
 }
 
 .report-severity-card {
