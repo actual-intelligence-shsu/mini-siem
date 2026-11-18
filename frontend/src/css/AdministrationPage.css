@@ -412,8 +412,18 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
+  align-items: start;
   gap: 1rem;
+}
+
+.admin-management-row .admin-directory-scroll table {
+  table-layout: fixed;
+}
+
+.admin-management-row .admin-directory-scroll td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-accounts {
@@ -434,6 +444,28 @@
   font-size: 0.85rem;
 }
 
+.admin-context-edit {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #e986b1;
+  border-radius: 999px;
+  background: #febcd8;
+  color: #821049;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-contexts-panel table {
+  min-width: 40rem;
+}
+
+.admin-contexts-panel tbody tr:nth-child(even) {
+  background: #fff2f7;
+}
+
+.admin-contexts-panel tbody tr + tr {
+  border-top: 1px solid #f9d0e2;
+}
+
 html:has(.admin-tool-dialog[open]),
 body:has(.admin-tool-dialog[open]) {
   overflow: hidden;
@@ -444,7 +476,7 @@ body:has(.admin-tool-dialog[open]) {
   width: min(52rem, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
   margin: auto;
-  padding: 0.65rem;
+  padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
   border: 3px solid #e82e86;
@@ -456,6 +488,25 @@ body:has(.admin-tool-dialog[open]) {
 
 .admin-tool-dialog::backdrop {
   background: rgb(50 12 32 / 55%);
+}
+
+.admin-tool-dialog > :is(.admin-accounts, .admin-activity, .log-import) {
+  border: 0;
+  border-radius: 0;
+}
+
+.admin-tool-dialog :is(.admin-accounts-header, .log-import-header, .admin-audit-panel > h2) {
+  box-sizing: border-box;
+  min-height: 2.2rem;
+  padding-inline: 0.65rem 2.65rem;
+  background: #e82e86;
+}
+
+.admin-tool-dialog > .admin-tool-dialog-actions {
+  position: absolute;
+  inset: 0.2rem 0.45rem auto auto;
+  z-index: 2;
+  padding: 0;
 }
 
 .admin-tool-dialog :is(.admin-directory-scroll, .admin-activity-scroll, .admin-rules-scroll) {
@@ -514,37 +565,32 @@ body:has(.admin-tool-dialog[open]) {
 .admin-audit-search {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem;
-  margin-bottom: 0.55rem;
-}
-
-.admin-audit-search label {
-  display: grid;
-  flex: 1 1 9rem;
-  min-width: 0;
-  gap: 0.2rem;
-}
-
-.admin-audit-search label:first-child {
-  flex-grow: 2;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border-bottom: 1px solid #f58bc3;
+  background: #fff2f7;
 }
 
 .admin-audit-search input,
 .admin-audit-search button {
   box-sizing: border-box;
-  height: 2.25rem;
+  height: 1.85rem;
   padding: 0.25rem 0.55rem;
   border: 1px solid #e986b1;
   font: inherit;
 }
 
 .admin-audit-search input {
-  width: 100%;
+  flex: 0 1 auto;
   min-width: 0;
   border-radius: 0.45rem;
   background: white;
   color: #821049;
+}
+
+.admin-audit-search input[type='search'] {
+  flex: 1 1 11rem;
 }
 
 .admin-audit-search button {
@@ -557,6 +603,87 @@ body:has(.admin-tool-dialog[open]) {
 .admin-audit-search button[type='submit'] {
   background: #c42771;
   color: white;
+}
+
+.admin-tool-dialog--backup {
+  width: min(36rem, calc(100% - 2rem));
+  text-align: left;
+}
+
+:is(.admin-tool-dialog--contexts, .admin-tool-dialog--audit) :is(.admin-directory-scroll, .admin-activity-scroll) {
+  max-block-size: min(56dvh, 32rem);
+}
+
+.admin-audit-pagination {
+  padding-inline: 0.65rem;
+}
+
+.admin-backup-content {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+}
+
+.admin-backup-content label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.admin-backup-content select,
+.admin-backup-name input,
+.admin-restore-command {
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #e986b1;
+  border-radius: 0.45rem;
+  background: #fff2f7;
+  color: inherit;
+  font: inherit;
+}
+
+.admin-backup-name {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #e986b1;
+}
+
+:is(
+  .admin-backup-name input,
+  .admin-audit-search input,
+  .admin-record-form input:not([type='checkbox'], [type='file']),
+  .admin-rule-setting input,
+  .admin-overview select,
+  .admin-tool-dialog select
+) {
+  &::placeholder {
+    color: #91647a;
+    opacity: 1;
+  }
+
+  &:focus {
+    border-color: #c42771;
+    outline: 2px solid #e986b1;
+    outline-offset: 1px;
+  }
+
+  &::selection {
+    background: #821049;
+    color: #fff2f7;
+  }
+}
+
+.admin-backup-content p {
+  margin: 0;
+}
+
+.admin-restore-command code {
+  display: block;
+  margin-top: 0.35rem;
+  background: #821049;
+  color: #fff2f7;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .admin-rules {
