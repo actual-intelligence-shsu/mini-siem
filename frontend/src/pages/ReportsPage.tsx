@@ -152,32 +152,34 @@ export default function ReportsPage() {
               <h3>Alerts by Category</h3>
             </div>
 
-            <table className="report-category-table">
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th>Events</th>
-                  <th>Alerts</th>
-                  <th>Incidents</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {categoryCounts.map((item) => (
-                  <tr key={item.category}>
-                    <td>{item.category}</td>
-                    <td>{item.events}</td>
-                    <td>{item.alerts}</td>
-                    <td>{item.incidents}</td>
+            <div className="report-category-table-frame">
+              <table className="report-category-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Events</th>
+                    <th>Alerts</th>
+                    <th>Incidents</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+
+                <tbody>
+                  {categoryCounts.map((item) => (
+                    <tr key={item.category}>
+                      <td>{item.category}</td>
+                      <td>{item.events}</td>
+                      <td>{item.alerts}</td>
+                      <td>{item.incidents}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div className="reports-decoration">
+          {/*<div className="reports-decoration">
             <img src={decoration} alt="" />
-          </div>
+          </div>*/}
         </div>
 
 
