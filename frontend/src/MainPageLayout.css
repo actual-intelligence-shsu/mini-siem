@@ -26,10 +26,6 @@
   paint-order: stroke fill;
 }
 
-.content {
-  padding: 24px;
-}
-
 .page-title {
   display: flex;
   align-items: center;
@@ -91,6 +87,9 @@
 .content {
   flex: 1;
   padding: 24px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .sidebar-button:not(:last-child)::after {
