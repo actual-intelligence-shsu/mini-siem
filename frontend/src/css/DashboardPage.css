@@ -43,7 +43,7 @@
   background-color: #D55694;
   -webkit-text-stroke: 3px #E0218A;
   paint-order: stroke fill;
-  color: #FFECF6;  
+  color: #FFECF6;
 }
 
 .medium-alert {
@@ -200,7 +200,7 @@
   grid-column: 3;
   grid-row: 1;
   min-width: 0;
-    
+
   background-color: #EF539C;
   border: 2px solid #FFECF6;
   border-radius: 16px;

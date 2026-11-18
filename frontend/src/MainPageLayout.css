@@ -84,6 +84,18 @@
   background-color: #ed4a9b;
 }
 
+.sign-out-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sign-out-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .content {
   flex: 1;
   padding: 24px;
@@ -139,4 +151,3 @@
   width: 28px;
   height: 28px;
 }
-
