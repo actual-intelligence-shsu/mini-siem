@@ -1,0 +1,70 @@
+.not-found{
+  width: 100%;
+  height: 100%;
+  display: flex;
+  position: relative;
+}
+
+
+.heartContainer{
+  display: flex;
+  aline-items: flex-start;
+  justify-content: flex-start;
+  width:50%
+}
+
+.textContainer{
+  display: flex;
+  aline-items: flex-start;
+  justify-content: flex-start;
+  width:50%
+}
+
+
+.heartIcon{
+  width:100%;
+  display:block;
+}
+
+.line{
+  background-color: #FFF;
+  width: 4px;
+  height: 100%;
+  position: absolute;
+  left: 50%;
+  right: 50%;
+}
+
+.btn{
+  display: block;
+  width: 262px;
+  cursor: pointer;
+  border: none;
+  background-color: transparent;
+  position: absolute;
+  bottom:90px;
+  right:30px;
+
+}
+.homeIcon{
+  width:100%;
+  height: auto;
+  display:block;
+
+}
+
+.homeText{
+  position: absolute;
+  font-size: 65px;
+  font-family: 'Pacifico', cursive;
+  font-weight: 400;
+  -webkit-text-stroke: 3px #FFF;
+  paint-order: stroke fill;
+  color: #E0218A;
+  line-height:1.6;
+  text-align: left;
+  left: 52%;
+  right:1%;
+  top:5%;
+
+}
