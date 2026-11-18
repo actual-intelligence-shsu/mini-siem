@@ -1,6 +1,21 @@
 import '../css/AdministrationPage.css'
-import {useState} from 'react'
-
+import {useState, useRef} from 'react'
+import totalLogsIcon from '../assets/Total_Logs.svg'
+import usersIcon from '../assets/Users_Icon.svg'
+import logSourcesIcon from '../assets/Log_Sources.svg'
+import activeRulesIcon from '../assets/Active_Rules.svg'
+import importLogsIcon from '../assets/Import_Logs.svg'
+import uploadCloudIcon from '../assets/cloud_upload.svg'
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 type AdminCounts={
   totalLogs: number
   users: number
@@ -16,17 +31,201 @@ const tools = [
   'Audit Log',
   'Backup/Restore',
 ]
+function ImportLogs({ onImport }: { onImport?: (file: File) => Promise<void> }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [message, setMessage] = useState('')
+  const [importing, setImporting] = useState(false)
 
+  function selectFile(selected: File | undefined) {
+    if (!selected) return
+
+    if (!selected.name.toLowerCase().endsWith('.jsonl')) {
+      setFile(null)
+      setMessage('Please choose a .jsonl file.')
+      return
+    }
+
+    setFile(selected)
+    setMessage('')
+  }
+
+  async function handleImport() {
+    if (!file || !onImport || importing) return
+
+    setImporting(true)
+    setMessage('')
+
+    try {
+      await onImport(file)
+      setMessage(`Imported ${file.name}.`)
+      setFile(null)
+    } catch {
+      setMessage('Import failed. You can try again.')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  return (
+    <section className="log-import" aria-labelledby="log-import-heading">
+      <h2 id="log-import-heading">
+        <img src={importLogsIcon} alt="" />
+        Import Logs
+      </h2>
+
+      <div
+        className="log-import-dropzone"
+        onDragOver={event => event.preventDefault()}
+        onDrop={event => {
+          event.preventDefault()
+          if (!importing) selectFile(event.dataTransfer.files[0])
+        }}
+      >
+      <img className="log-import-icon" src={uploadCloudIcon} alt="" />
+
+        <span>{file ? file.name : 'Drag & drop a .jsonl file here'}</span>
+        {!file && <span>or</span>}
+
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".jsonl"
+          hidden
+          onChange={event => {
+            selectFile(event.currentTarget.files?.[0])
+            event.currentTarget.value = ''
+          }}
+        />
+
+        <button
+          className="log-import-choose"
+          type="button"
+          disabled={importing}
+          onClick={() => inputRef.current?.click()}
+        >
+          {file ? 'Change File' : 'Choose File'}
+        </button>
+      </div>
+
+      <button
+        className="log-import-submit"
+        type="button"
+        disabled={!file || !onImport || importing}
+        onClick={handleImport}
+      >
+        <img src={importLogsIcon} alt="" aria-hidden="true" />
+        {importing ? 'Importing…' : 'Import Logs'}
+      </button>
+
+      <p className="log-import-status" role="status">{message}</p>
+    </section>
+  )
+}
+type TrendDay = {
+  day: string
+  imports: number
+  alerts: number
+}
+
+const sampleTrends: TrendDay[] = [
+  { day: 'Mon', imports: 65,  alerts: 240 },
+  { day: 'Tue', imports: 125, alerts: 175 },
+  { day: 'Wed', imports: 50,  alerts: 175 },
+  { day: 'Thu', imports: 80,  alerts: 250 },
+  { day: 'Fri', imports: 125, alerts: 175 },
+  { day: 'Sat', imports: 65,  alerts: 210 },
+  { day: 'Sun', imports: 85,  alerts: 155 },
+]
+
+function ImportAlertTrends({ data }: { data: TrendDay[] }) {
+  const axisLabel = {
+    fill: '#c42771',
+    fontFamily: '"Passion One", sans-serif',
+    fontSize: 15,
+  }
+
+  return (
+    <section className="admin-trends" aria-labelledby="admin-trends-title">
+      <h2 id="admin-trends-title">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 3v18h18M6 16l4-8 5 4 5-9" />
+        </svg>
+        Import &amp; Alert Trends
+      </h2>
+
+      <div className="admin-trends-plot">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
+            <CartesianGrid vertical={false} stroke="#e82e86" />
+
+            <XAxis
+              dataKey="day"
+              tick={axisLabel}
+              tickLine={false}
+              axisLine={false}
+              padding={{ left: 12, right: 12 }}
+            />
+            <YAxis
+              tick={axisLabel}
+              tickLine={false}
+              axisLine={false}
+              width={38}
+              domain={[0, 'auto']}
+              tickCount={4}
+              allowDecimals={false}
+            />
+
+            <Tooltip />
+          <Legend
+             verticalAlign="top"
+             align="right"
+             iconType="square"
+             iconSize={10}
+             height={28}
+             itemSorter={entry => entry.dataKey === 'imports' ? 0 : 1}
+/>
+
+            <Line
+              type="linear"
+              dataKey="imports"
+              name="Imports"
+              stroke="#00a8df"
+              strokeWidth={2.5}
+              dot={{ r: 3, fill: '#00a8df' }}
+            />
+            <Line
+              type="linear"
+              dataKey="alerts"
+              name="Alerts"
+              stroke="#fccd39"
+              strokeWidth={2.5}
+              dot={{ r: 3, fill: '#fccd39' }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  )
+}
 
 
 export default function AdministrationPage() {
-  const [counts, setCounts] = useState<AdminCounts | null>(null)
+  const [counts] = useState<AdminCounts | null>(null)
   const stats = [
-  { label: 'Total Logs', value: counts?.totalLogs },
-  { label: 'Users', value: counts?.users },
-  { label: 'Log Sources', value: counts?.logSources },
-  { label: 'Active Rules', value: counts?.activeRules },
-]
+    { label: 'Total Logs', value: counts?.totalLogs, icon: totalLogsIcon },
+    { label: 'Users', value: counts?.users, icon: usersIcon },
+    { label: 'Log Sources', value: counts?.logSources, icon: logSourcesIcon },
+    { label: 'Active Rules', value: counts?.activeRules, icon: activeRulesIcon },
+  ]
   return (
     <div className="admin-overview">
     <section className="admin-tools">
@@ -38,14 +237,23 @@ export default function AdministrationPage() {
         ))}
       </div>
     </section> 
+    <div className="admin-workspace">
     <section className="admin-stats" aria-label="Administration Summary">
       {stats.map(stat => (
         <div className="admin-stat" key={stat.label}>
-          <h3>{stat.label}</h3>
-          <p>{stat.value ?? 'Loading...'}</p>
+          <h3>
+            <img src={stat.icon} alt="" />
+            {stat.label}
+          </h3>
+          <p>{stat.value ?? 'Loading'}</p>
         </div>
       ))}
     </section>
+      <div className="admin-data-row">
+    <ImportLogs />
+    <ImportAlertTrends data={sampleTrends} />
+  </div>
+</div>
     </div>
     
   )
