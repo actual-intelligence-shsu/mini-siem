@@ -794,7 +794,7 @@ function AdminToolDialog({ name, onClose, children }: {
   return (
     <dialog
       ref={dialog}
-      className="admin-tool-dialog"
+      className={name === 'Backup/Restore' ? 'admin-tool-dialog admin-tool-dialog--backup' : 'admin-tool-dialog'}
       aria-label={name}
       onClose={onClose}
       onClick={event => {
@@ -1029,6 +1029,8 @@ function BackupRestore({ onBackup }: { onBackup: () => void }) {
   const [backups, setBackups] = useState<{ filename: string }[] | null>(null)
   const [selected, setSelected] = useState('')
   const [creating, setCreating] = useState(false)
+  const [naming, setNaming] = useState(false)
+  const [name, setName] = useState('')
   const [created, setCreated] = useState('')
   const [listError, setListError] = useState('')
   const [backupError, setBackupError] = useState('')
@@ -1049,14 +1051,22 @@ function BackupRestore({ onBackup }: { onBackup: () => void }) {
     return () => controller.abort()
   }, [revision])
 
-  async function createBackup() {
+  async function createBackup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     if (creating) return
+    const label = name.trim()
+    if (label && !/^[A-Za-z0-9][A-Za-z0-9_ -]{0,39}$/.test(label)) {
+      setBackupError('Use up to 40 letters, numbers, spaces, hyphens, or underscores, starting with a letter or number.')
+      return
+    }
     setCreating(true)
     setCreated('')
     setBackupError('')
     try {
-      const result = await writeWithCsrf<{ fileId: string }>('/admin/backup', {})
+      const result = await writeWithCsrf<{ fileId: string }>('/admin/backup', { name: label })
       setCreated(result.fileId)
+      setNaming(false)
+      setName('')
       setRevision(current => current + 1)
       onBackup()
     } catch (error) {
@@ -1069,16 +1079,36 @@ function BackupRestore({ onBackup }: { onBackup: () => void }) {
   const backup = backups?.find(file => file.filename === selected)
 
   return (
-    <section className="admin-accounts" aria-labelledby="admin-backup-title">
+    <section className="admin-accounts admin-backup-panel" aria-labelledby="admin-backup-title">
       <header className="admin-accounts-header">
         <h2 id="admin-backup-title">Backup/Restore</h2>
-        <button type="button" disabled={creating} onClick={() => void createBackup()}>
-          {creating ? 'Creating Backup…' : 'Create Backup'}
+        <button type="button" disabled={naming || creating} onClick={() => {
+          setBackupError('')
+          setNaming(true)
+        }}>
+          Create Backup
         </button>
       </header>
       <div className="admin-backup-content">
         {created && <p role="status">Backup saved as {created}.</p>}
         {backupError && <p role="alert">{backupError}</p>}
+        {naming && (
+          <form className="admin-backup-name" onSubmit={createBackup}>
+            <label>
+              Backup name
+              <input value={name} onChange={event => setName(event.target.value)} maxLength={40}
+                disabled={creating} placeholder="Optional, for example Before demo" />
+            </label>
+            <div className="admin-record-actions">
+              <button type="submit" disabled={creating}>{creating ? 'Creating Backup…' : 'Save Backup'}</button>
+              <button type="button" disabled={creating} onClick={() => {
+                setNaming(false)
+                setName('')
+                setBackupError('')
+              }}>Cancel</button>
+            </div>
+          </form>
+        )}
         <label>
           Choose a backup to restore
           <select value={backup?.filename ?? ''} onChange={event => setSelected(event.target.value)}

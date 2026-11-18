@@ -559,6 +559,29 @@ body:has(.admin-tool-dialog[open]) {
   color: white;
 }
 
+.admin-tool-dialog--backup {
+  width: min(36rem, calc(100% - 2rem));
+  padding: 0;
+  text-align: left;
+}
+
+.admin-tool-dialog--backup > .admin-tool-dialog-actions {
+  position: absolute;
+  inset: 0.15rem 0.45rem auto auto;
+  z-index: 1;
+  padding: 0;
+}
+
+.admin-backup-panel {
+  border: 0;
+  border-radius: 0;
+}
+
+.admin-backup-panel .admin-accounts-header {
+  min-height: 1.8rem;
+  padding-inline-end: 2.65rem;
+}
+
 .admin-backup-content {
   display: grid;
   gap: 0.55rem;
@@ -571,6 +594,7 @@ body:has(.admin-tool-dialog[open]) {
 }
 
 .admin-backup-content select,
+.admin-backup-name input,
 .admin-restore-command {
   min-width: 0;
   padding: 0.45rem 0.55rem;
@@ -581,6 +605,13 @@ body:has(.admin-tool-dialog[open]) {
   font: inherit;
 }
 
+.admin-backup-name {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #e986b1;
+}
+
 .admin-backup-content p {
   margin: 0;
 }
@@ -588,6 +619,7 @@ body:has(.admin-tool-dialog[open]) {
 .admin-restore-command code {
   display: block;
   margin-top: 0.35rem;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
