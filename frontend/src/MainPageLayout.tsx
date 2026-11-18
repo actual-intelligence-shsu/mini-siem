@@ -64,6 +64,7 @@ function MainPageLayout({ title, icon, children }: MainPageLayoutProps) {
             <button
               className="refresh-button"
               onClick={() => window.location.reload()}
+
             >
               <span>Refresh</span>
               <img src={refresh_icon} alt="" />
