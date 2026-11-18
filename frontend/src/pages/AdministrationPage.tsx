@@ -7,6 +7,8 @@ import activeRulesIcon from '../assets/Active_Rules.svg'
 import importLogsIcon from '../assets/Import_Logs.svg'
 import uploadCloudIcon from '../assets/cloud_upload.svg'
 import recentAdminActivityIcon from '../assets/Recent_Admin_Activity.svg'
+import addHeartIcon from '../assets/Add_Heart.svg'
+import userAccountsIcon from '../assets/User_Accounts.svg'
 import {
   CartesianGrid,
   Legend,
@@ -253,7 +255,75 @@ const sampleActivities: AdminActivity[] = [
     result: 'Success',
   },
 ]
+type AdminUser = {
+  id: string
+  username: string
+  role: 'Administrator' | 'Analyst' | 'Viewer'
+  active: boolean
+}
 
+const sampleUsers: AdminUser[] = [
+  { id: '1', username: 'Barbie', role: 'Administrator', active: true },
+  { id: '2', username: 'Ken', role: 'Analyst', active: true },
+  { id: '3', username: 'Bibble', role: 'Viewer', active: false },
+]
+
+function UserAccounts({
+  users,
+  onAddUser,
+}: {
+  users: AdminUser[]
+  onAddUser?: () => void
+}) {
+  return (
+    <section className="admin-accounts" aria-labelledby="admin-accounts-title">
+      <header className="admin-accounts-header">
+        <h2 id="admin-accounts-title">
+          <img src={userAccountsIcon} alt="" />
+          User Accounts
+        </h2>
+
+        <button type="button" onClick={onAddUser} disabled={!onAddUser}>
+          <img src={addHeartIcon} alt="" />
+          Add User
+        </button>
+      </header>
+
+      <table aria-labelledby="admin-accounts-title">
+        <thead>
+          <tr>
+            <th scope="col">Username</th>
+            <th scope="col">Role</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.map(user => (
+            <tr key={user.id}>
+              <td>{user.username}</td>
+              <td>
+                <span className="account-badge" data-role={user.role}>
+                  {user.role}
+                </span>
+              </td>
+              <td>
+                <span className="account-badge" data-active={user.active}>
+                  {user.active ? '✓ Active' : '⊗ Inactive'}
+                </span>
+              </td>
+            </tr>
+          ))}
+
+          {users.length === 0 && (
+            <tr>
+              <td colSpan={3}>No user accounts to display.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </section>
+  )
+}
 function RecentAdminActivity({ activities }: { activities: AdminActivity[] }) {
   return (
     <section className="admin-activity" aria-labelledby="admin-activity-title">
@@ -300,6 +370,7 @@ function RecentAdminActivity({ activities }: { activities: AdminActivity[] }) {
     </section>
   )
 }
+
 export default function AdministrationPage() {
   const [counts] = useState<AdminCounts | null>(null)
   const stats = [
@@ -337,8 +408,11 @@ export default function AdministrationPage() {
         </div>
       </div>
       <RecentAdminActivity activities={sampleActivities} />
+      <div className="admin-management-row">
+        <UserAccounts users={sampleUsers}
+        onAddUser={() => window.alert('Add User clicked')} />
+      </div>
     </div>
-
   )
 
 }
