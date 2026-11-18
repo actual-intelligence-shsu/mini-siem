@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import "../css/Login.css";
 import { get_user_login, type User } from "../api/auth";
+import title from "../assets/login_textheart.svg"
 
 type login_account = {
   c_user: (user: User) => void;
@@ -35,7 +36,7 @@ export default function Login({ c_user }: login_account){
   return(
     <main className="login">
       <div className="form_body">
-        <h1 className="title">Barbie's DreamSOC</h1>
+        <img className="title" src={title} />
         <form className="form" onSubmit={submit_login}>
           <div className="login_fields">
             <div className="login_label">
