@@ -370,6 +370,71 @@ function RecentAdminActivity({ activities }: { activities: AdminActivity[] }) {
     </section>
   )
 }
+type LogSource = {
+  id: string
+  name: string
+  type: string
+  active: boolean
+}
+
+const sampleLogSources: LogSource[] = [
+  { id: '1', name: 'Windows', type: 'Authentication', active: true },
+  { id: '2', name: 'Firewall', type: 'Network Security', active: true },
+  { id: '3', name: 'Okta (idP)', type: 'Identity Provider', active: false },
+]
+
+function LogSources({
+  sources,
+  onAddSource,
+}: {
+  sources: LogSource[]
+  onAddSource?: () => void
+}) {
+  return (
+    <section className="admin-accounts" aria-labelledby="admin-log-sources-title">
+      <header className="admin-accounts-header">
+        <h2 id="admin-log-sources-title">
+          <img src={logSourcesIcon} alt="" />
+          Log Sources
+        </h2>
+
+        <button type="button" onClick={onAddSource} disabled={!onAddSource}>
+          <img src={addHeartIcon} alt="" aria-hidden="true" />
+          <span>Add Source</span>
+        </button>
+      </header>
+
+      <table aria-labelledby="admin-log-sources-title">
+        <thead>
+          <tr>
+            <th scope="col">Source Name</th>
+            <th scope="col">Type</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sources.map(source => (
+            <tr key={source.id}>
+              <td>{source.name}</td>
+              <td>{source.type}</td>
+              <td>
+                <span className="account-badge" data-active={source.active}>
+                  {source.active ? '✓ Active' : '⊗ Inactive'}
+                </span>
+              </td>
+            </tr>
+          ))}
+
+          {sources.length === 0 && (
+            <tr>
+              <td colSpan={3}>No log sources configured.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </section>
+  )
+}
 
 export default function AdministrationPage() {
   const [counts] = useState<AdminCounts | null>(null)
@@ -411,6 +476,7 @@ export default function AdministrationPage() {
       <div className="admin-management-row">
         <UserAccounts users={sampleUsers}
         onAddUser={() => window.alert('Add User clicked')} />
+        <LogSources sources={sampleLogSources} />
       </div>
     </div>
   )
