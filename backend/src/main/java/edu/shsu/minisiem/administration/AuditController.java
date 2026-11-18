@@ -5,6 +5,7 @@ import edu.shsu.minisiem.administration.repository.AuditRepository;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -36,6 +37,7 @@ public class AuditController {
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String targetId,
             @RequestParam(required = false) String targetType,
+            @RequestParam(required = false) String q,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to) {
         if (page < 0 || size < 1 || size > 100 || (from != null && to != null && from.isAfter(to))) {
@@ -51,6 +53,16 @@ public class AuditController {
                 predicates.add(builder.equal(root.get("targetId"), targetId));
             if (targetType != null && !targetType.isBlank())
                 predicates.add(builder.equal(root.get("targetType"), targetType));
+            if (q != null && !q.isBlank()) {
+                String pattern = "%" + q.strip().toLowerCase(Locale.ROOT)
+                        .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+                predicates.add(builder.or(
+                        builder.like(builder.lower(root.get("actorNameAtTime")), pattern, '!'),
+                        builder.like(builder.lower(root.get("action")), pattern, '!'),
+                        builder.like(builder.lower(root.get("targetId")), pattern, '!'),
+                        builder.like(builder.lower(root.get("targetType")), pattern, '!'),
+                        builder.like(builder.lower(root.get("outcome")), pattern, '!')));
+            }
             if (from != null)
                 predicates.add(builder.greaterThanOrEqualTo(root.get("occurredAt"), from));
             if (to != null)
