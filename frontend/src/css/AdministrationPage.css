@@ -122,6 +122,8 @@
   border-radius: 0.75rem;
   background: white;
   text-align: center;
+  display: flex;
+  flex-direction: column;
 }
 
 .log-import h2 {
@@ -152,7 +154,8 @@
   border-radius: 1rem;
   background: #fbe4ed;
   color: #23151b;
-
+  flex-grow: 1;
+  align-content: center;
 }
 
 .log-import-icon {
@@ -198,6 +201,7 @@
   background: #e82c83;
   color: white;
   font: 400 0.85rem/1.2 'Pacifico', cursive;
+  align-self: center;
 }
 
 .log-import-submit img {
@@ -341,6 +345,7 @@
   background: #ffd5df;
   color: #941d3a;
 }
+
 .admin-management-row {
   grid-column: 1 / -1;
   display: grid;
@@ -357,6 +362,55 @@
   background: white;
   color: #821049;
   font-family: 'Passion One', sans-serif;
+}
+
+.admin-rules {
+  grid-column: 1 / -1;
+}
+
+.admin-rules-scroll {
+  overflow-x: auto;
+}
+
+.admin-rules th:first-child,
+.admin-rules td:first-child {
+  text-align: left;
+  padding-left: 1rem;
+}
+
+.admin-rules td+td {
+  border-left: 0;
+}
+
+.admin-rules tbody tr+tr {
+  border-top: 1px solid #f58bc3;
+}
+
+.admin-rules td:last-child {
+  white-space: nowrap;
+}
+
+.admin-rules [data-severity] {
+  min-width: 7em;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.admin-rules [data-severity='Low'] {
+  background: #afe5f4;
+}
+
+.admin-rules [data-severity='Medium'] {
+  background: #ffe68c;
+}
+
+.admin-rules [data-severity='High'] {
+  background: #febcd8;
+}
+
+.admin-rules [data-severity='Critical'] {
+  background: #ef4877;
+  color: #35051a;
 }
 
 .admin-accounts-header {
@@ -418,7 +472,7 @@
   background: #ffd8e9;
 }
 
-.admin-accounts td + td {
+.admin-accounts td+td {
   border-left: 1px solid #f58bc3;
 }
 
@@ -434,9 +488,17 @@
   box-sizing: border-box;
 }
 
-.account-badge[data-role='Administrator'] { background: #febcd8; }
-.account-badge[data-role='Analyst']      { background: #ffe68c; }
-.account-badge[data-role='Viewer']       { background: #afe5f4; }
+.account-badge[data-role='Administrator'] {
+  background: #febcd8;
+}
+
+.account-badge[data-role='Analyst'] {
+  background: #ffe68c;
+}
+
+.account-badge[data-role='Viewer'] {
+  background: #afe5f4;
+}
 
 .account-badge[data-active='true'] {
   background: #c6f6ba;
@@ -447,6 +509,7 @@
   background: #dedede;
   color: #292929;
 }
+
 .admin-accounts-header button:enabled {
   cursor: pointer;
 }
@@ -454,6 +517,7 @@
 .admin-accounts-header button:disabled {
   cursor: not-allowed;
 }
+
 @media (max-width: 680px) {
   .admin-management-row {
     grid-template-columns: 1fr;
@@ -465,5 +529,15 @@
   .admin-overview,
   .admin-data-row {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 681px) {
+  .content:has(> .admin-overview) {
+    display: grid;
+  }
+
+  .admin-overview {
+    grid-template-rows: 1fr auto auto auto;
   }
 }
