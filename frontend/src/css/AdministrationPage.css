@@ -11,7 +11,7 @@
 }
 
 .admin-tools h2 {
-    display: block;
+  display: block;
   margin: 0;
   padding: 0.2rem 0;
   border-radius: 0;
@@ -25,9 +25,10 @@
 
 .admin-tools-buttons {
   display: grid;
-  padding:0.35rem 0.65rem 0.5rem;
+  padding: 0.35rem 0.65rem 0.5rem;
   gap: 0.35rem;
   background: #e83680;
+  flex: 1;
 }
 
 .admin-tools-buttons button {
@@ -43,10 +44,11 @@
 .admin-tools-buttons button:hover {
   background: #fff;
 }
+
 .admin-overview {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 1rem;
 }
 
@@ -103,14 +105,16 @@
   display: grid;
   gap: 0.75rem;
   min-width: 0;
+  grid-template-rows: auto 1fr;
 }
 
 .admin-data-row {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
-  align-items: start;
+  align-items: stretch;
   gap: 0.75rem;
 }
+
 .log-import {
   min-width: 0;
   overflow: hidden;
@@ -138,6 +142,7 @@
   object-fit: contain;
   flex-shrink: 0;
 }
+
 .log-import-dropzone {
   display: grid;
   justify-items: center;
@@ -149,13 +154,15 @@
   color: #23151b;
 
 }
-.log-import-icon{
-    display: block;
+
+.log-import-icon {
+  display: block;
   width: 26px;
   height: 22px;
   object-fit: contain;
   margin: 0 auto 4px;
 }
+
 .log-import-choose,
 .log-import-submit {
   display: inline-flex;
@@ -206,12 +213,7 @@
   opacity: 1;
   cursor: default;
 }
-@media (max-width: 680px) {
-  .admin-overview,
-  .admin-data-row {
-    grid-template-columns: 1fr;
-  }
-}
+
 .log-import {
   text-align: center;
 }
@@ -219,6 +221,7 @@
 .log-import h2 {
   text-align: left;
 }
+
 .admin-trends {
   min-width: 0;
   overflow: hidden;
@@ -248,8 +251,101 @@
   height: 9rem;
   padding: 0.25rem 0.5rem 0;
   font-family: 'Passion One', sans-serif;
+  flex: 1;
+  min-height: 9rem;
 }
 
 .admin-trends .recharts-legend-item-text {
   font-size: 0.9rem;
+}
+
+.admin-tools,
+.admin-trends {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-activity {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+  border: 3px solid #e82e86;
+  border-radius: 0.65rem;
+  background: white;
+  color: #821049;
+  font-family: 'Passion One', sans-serif;
+}
+
+.admin-activity h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.25rem 0.65rem;
+  background: #e82e86;
+  color: white;
+  text-align: left;
+  font: 700 1rem/1.2 'Passion One', sans-serif;
+}
+
+.admin-activity h2 img {
+  width: 1.15rem;
+  height: 1.15rem;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.admin-activity-scroll {
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.admin-activity table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.admin-activity th,
+.admin-activity td {
+  padding: 0.2rem 0.65rem;
+}
+
+.admin-activity th {
+  background: #ffd8e9;
+}
+
+.admin-activity tbody tr+tr {
+  border-top: 1px solid #f58bc3;
+}
+
+.admin-activity td:first-child {
+  white-space: nowrap;
+}
+
+.admin-activity-result {
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.admin-activity-result[data-result='Success'] {
+  background: #c6f6ba;
+  color: #246523;
+}
+
+.admin-activity-result[data-result='Failed'] {
+  background: #ffd5df;
+  color: #941d3a;
+}
+
+@media (max-width: 680px) {
+
+  .admin-overview,
+  .admin-data-row {
+    grid-template-columns: 1fr;
+  }
 }

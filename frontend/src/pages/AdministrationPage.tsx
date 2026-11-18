@@ -1,11 +1,12 @@
 import '../css/AdministrationPage.css'
-import {useState, useRef} from 'react'
+import { useState, useRef } from 'react'
 import totalLogsIcon from '../assets/Total_Logs.svg'
 import usersIcon from '../assets/Users_Icon.svg'
 import logSourcesIcon from '../assets/Log_Sources.svg'
 import activeRulesIcon from '../assets/Active_Rules.svg'
 import importLogsIcon from '../assets/Import_Logs.svg'
 import uploadCloudIcon from '../assets/cloud_upload.svg'
+import recentAdminActivityIcon from '../assets/Recent_Admin_Activity.svg'
 import {
   CartesianGrid,
   Legend,
@@ -16,7 +17,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-type AdminCounts={
+type AdminCounts = {
   totalLogs: number
   users: number
   logSources: number
@@ -82,7 +83,7 @@ function ImportLogs({ onImport }: { onImport?: (file: File) => Promise<void> }) 
           if (!importing) selectFile(event.dataTransfer.files[0])
         }}
       >
-      <img className="log-import-icon" src={uploadCloudIcon} alt="" />
+        <img className="log-import-icon" src={uploadCloudIcon} alt="" />
 
         <span>{file ? file.name : 'Drag & drop a .jsonl file here'}</span>
         {!file && <span>or</span>}
@@ -129,13 +130,13 @@ type TrendDay = {
 }
 
 const sampleTrends: TrendDay[] = [
-  { day: 'Mon', imports: 65,  alerts: 240 },
+  { day: 'Mon', imports: 65, alerts: 240 },
   { day: 'Tue', imports: 125, alerts: 175 },
-  { day: 'Wed', imports: 50,  alerts: 175 },
-  { day: 'Thu', imports: 80,  alerts: 250 },
+  { day: 'Wed', imports: 50, alerts: 175 },
+  { day: 'Thu', imports: 80, alerts: 250 },
   { day: 'Fri', imports: 125, alerts: 175 },
-  { day: 'Sat', imports: 65,  alerts: 210 },
-  { day: 'Sun', imports: 85,  alerts: 155 },
+  { day: 'Sat', imports: 65, alerts: 210 },
+  { day: 'Sun', imports: 85, alerts: 155 },
 ]
 
 function ImportAlertTrends({ data }: { data: TrendDay[] }) {
@@ -185,14 +186,14 @@ function ImportAlertTrends({ data }: { data: TrendDay[] }) {
             />
 
             <Tooltip />
-          <Legend
-             verticalAlign="top"
-             align="right"
-             iconType="square"
-             iconSize={10}
-             height={28}
-             itemSorter={entry => entry.dataKey === 'imports' ? 0 : 1}
-/>
+            <Legend
+              verticalAlign="top"
+              align="right"
+              iconType="square"
+              iconSize={10}
+              height={28}
+              itemSorter={entry => entry.dataKey === 'imports' ? 0 : 1}
+            />
 
             <Line
               type="linear"
@@ -217,7 +218,88 @@ function ImportAlertTrends({ data }: { data: TrendDay[] }) {
   )
 }
 
+type AdminActivity = {
+  id: string
+  dateTime: string
+  user: string
+  action: string
+  target: string
+  result: 'Success' | 'Failed'
+}
 
+const sampleActivities: AdminActivity[] = [
+  {
+    id: '1',
+    dateTime: 'Nov 15, 2026, 12:00 PM',
+    user: 'Barbie',
+    action: 'Imported Logs',
+    target: 'ad_log.jsonl',
+    result: 'Success',
+  },
+  {
+    id: '2',
+    dateTime: 'Nov 15, 2026, 11:45 AM',
+    user: 'Ken',
+    action: 'Updated Detection Rule',
+    target: 'Suspicious Login',
+    result: 'Success',
+  },
+  {
+    id: '3',
+    dateTime: 'Nov 15, 2026, 11:30 AM',
+    user: 'Barbie',
+    action: 'Created User',
+    target: 'Bibble',
+    result: 'Success',
+  },
+]
+
+function RecentAdminActivity({ activities }: { activities: AdminActivity[] }) {
+  return (
+    <section className="admin-activity" aria-labelledby="admin-activity-title">
+      <h2 id="admin-activity-title">
+        <img src={recentAdminActivityIcon} alt="" />
+        Recent Administrative Activity
+      </h2>
+
+      <div className="admin-activity-scroll">
+        <table aria-labelledby="admin-activity-title">
+          <thead>
+            <tr>
+              <th scope="col">Date &amp; Time</th>
+              <th scope="col">User</th>
+              <th scope="col">Action</th>
+              <th scope="col">Target</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {activities.map(activity => (
+              <tr key={activity.id}>
+                <td>{activity.dateTime}</td>
+                <td>{activity.user}</td>
+                <td>{activity.action}</td>
+                <td>{activity.target}</td>
+                <td>
+                  <span className="admin-activity-result" data-result={activity.result}>
+                    {activity.result === 'Success' ? '✓' : '×'} {activity.result}
+                  </span>
+                </td>
+              </tr>
+            ))}
+
+            {activities.length === 0 && (
+              <tr>
+                <td colSpan={5}>No administrative activity yet.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
 export default function AdministrationPage() {
   const [counts] = useState<AdminCounts | null>(null)
   const stats = [
@@ -228,34 +310,35 @@ export default function AdministrationPage() {
   ]
   return (
     <div className="admin-overview">
-    <section className="admin-tools">
-      <h2>Admin Tools</h2>
+      <section className="admin-tools">
+        <h2>Admin Tools</h2>
 
-      <div className="admin-tools-buttons">
-        {tools.map(tool => (
-          <button key={tool} type="button">{tool}</button>
-        ))}
-      </div>
-    </section> 
-    <div className="admin-workspace">
-    <section className="admin-stats" aria-label="Administration Summary">
-      {stats.map(stat => (
-        <div className="admin-stat" key={stat.label}>
-          <h3>
-            <img src={stat.icon} alt="" />
-            {stat.label}
-          </h3>
-          <p>{stat.value ?? 'Loading'}</p>
+        <div className="admin-tools-buttons">
+          {tools.map(tool => (
+            <button key={tool} type="button">{tool}</button>
+          ))}
         </div>
-      ))}
-    </section>
-      <div className="admin-data-row">
-    <ImportLogs />
-    <ImportAlertTrends data={sampleTrends} />
-  </div>
-</div>
+      </section>
+      <div className="admin-workspace">
+        <section className="admin-stats" aria-label="Administration Summary">
+          {stats.map(stat => (
+            <div className="admin-stat" key={stat.label}>
+              <h3>
+                <img src={stat.icon} alt="" />
+                {stat.label}
+              </h3>
+              <p>{stat.value ?? 'Loading'}</p>
+            </div>
+          ))}
+        </section>
+        <div className="admin-data-row">
+          <ImportLogs />
+          <ImportAlertTrends data={sampleTrends} />
+        </div>
+      </div>
+      <RecentAdminActivity activities={sampleActivities} />
     </div>
-    
+
   )
 
 }
