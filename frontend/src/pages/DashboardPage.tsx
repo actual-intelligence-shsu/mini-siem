@@ -1,86 +1,87 @@
 import '../css/DashboardPage.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+
 import {
   LineChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
 
-const trendData = [
-    { day: 'Mon', alerts: 0, events: 180 },
-    { day: 'Tue', alerts: 15, events: 160 },
-    { day: 'Wed', alerts: 30, events: 110 },
-    { day: 'Thu', alerts: 15, events: 50 },
-    { day: 'Fri', alerts: 15, events: 165 },
-    { day: 'Sat', alerts: 30, events: 100 },
-    { day: 'Sun', alerts: 15, events: 165 }
-  ]
+type DashboardSummary = {
+  alertCount: number
+  alertsBySeverity: Partial<Record<'CRITICAL' | 'HIGH' | 'MEDIUM', number>>
+  incidentsByStatus: Partial<Record<'OPEN' | 'INVESTIGATING' | 'CONTAINED_MONITORED' | 'CLOSED', number>>
+  trend: { start: string; alerts: number; events: number }[]
+  recentHighAlerts: { alertId: number; ruleId: string; reason: string; severity: string }[]
+}
 
-  const recentAlerts = [
-    {
-      id: 1,
-      rule: 'DET-00',
-      description: 'Description',
-      severity: 'Severity'
-    },
-    {
-      id: 2,
-      rule: 'DET-00',
-      description: 'Description',
-      severity: 'Severity'
-    },
-    {
-      id: 3,
-      rule: 'DET-00',
-      description: 'Description',
-      severity: 'Severity'
-    },
-    {
-      id: 4,
-      rule: 'DET-00',
-      description: 'Description',
-      severity: 'Severity'
-    },
-    {
-      id: 5,
-      rule: 'DET-00',
-      description: 'Description',
-      severity: 'Severity'
-    }
-  ]
+const trendDate = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
 
 export default function DashboardPage() {
+  const [summary, setSummary] = useState<DashboardSummary | null>(null)
+  const [error, setError] = useState('')
+  const [needsSignIn, setNeedsSignIn] = useState(false)
 
-  const [incidentCounts] = useState({
-    open: 0,
-    inProgress: 0,
-    closed: 0
-  })
+  useEffect(() => {
+    const controller = new AbortController()
 
-  const [alertCounts] = useState({  //alert count variables
-    critical: 0,
-    high: 0,
-    medium: 0,
-    total: 0
-  })
+    async function loadDashboard() {
+      try {
+        const response = await fetch('/api/v1/dashboard?period=7d', {
+          credentials: 'include',
+          signal: controller.signal,
+        })
+
+        if (response.status === 401) {
+          if (!controller.signal.aborted) setNeedsSignIn(true)
+          return
+        }
+        if (response.status === 403) throw new Error('You do not have access to the Dashboard.')
+        if (!response.ok) throw new Error(`Could not load the Dashboard (HTTP ${response.status}).`)
+
+        const data: DashboardSummary = await response.json()
+        if (!controller.signal.aborted) setSummary(data)
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setError(error instanceof Error ? error.message : 'Could not load the Dashboard.')
+        }
+      }
+    }
+
+    void loadDashboard()
+    return () => controller.abort()
+  }, [])
+
+  if (needsSignIn) {
+    return <p role="alert">Sign in to load the Dashboard.</p>
+  }
+  if (error) return <p role="alert">{error}</p>
+  if (!summary) return <p role="status">Loading</p>
+
+  const { alertsBySeverity, incidentsByStatus, recentHighAlerts, trend } = summary
+  const inProgress = (incidentsByStatus.INVESTIGATING ?? 0) + (incidentsByStatus.CONTAINED_MONITORED ?? 0)
 
   return (
       <div className="dashboard-panels">
       <section className="alert-cards">
         <div className="alert-card critical-alert">
           <h2>Critical Alerts</h2>
-          <p>{alertCounts.critical}</p>
+          <p>{alertsBySeverity.CRITICAL ?? 0}</p>
         </div>
         <div className="alert-card high-alert">
           <h2>High Alerts</h2>
-          <p>{alertCounts.high}</p>
+          <p>{alertsBySeverity.HIGH ?? 0}</p>
         </div>
         <div className="alert-card medium-alert">
           <h2>Medium Alerts</h2>
-          <p>{alertCounts.medium}</p>
+          <p>{alertsBySeverity.MEDIUM ?? 0}</p>
         </div>
         <div className="alert-card total-alerts">
           <h2>Total Alerts</h2>
-          <p>{alertCounts.total}</p>
+          <p>{summary.alertCount}</p>
         </div>
       </section>
 
@@ -89,24 +90,24 @@ export default function DashboardPage() {
 
         <div className="incident-stats">
           <div className="incident-row">
-            <p>{incidentCounts.open}</p>
+            <p>{incidentsByStatus.OPEN ?? 0}</p>
             <span>Open</span>
           </div>
 
           <div className="incident-row">
-            <p>{incidentCounts.inProgress}</p>
+            <p>{inProgress}</p>
             <span>In Progress</span>
           </div>
 
           <div className="incident-row">
-            <p>{incidentCounts.closed}</p>
+            <p>{incidentsByStatus.CLOSED ?? 0}</p>
             <span>Closed</span>
           </div>
         </div>
       </section>
 
       <section className="trends-panel">
-        <h2>Event &amp; Alert Trends</h2>
+        <h2>Event &amp; Alert Trends (7 days)</h2>
 
         <div className="trends-inner">
 
@@ -117,7 +118,7 @@ export default function DashboardPage() {
 
           <div className="trends-chart">
             <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={trendData}>
+            <LineChart data={trend}>
 
                 <CartesianGrid
                   stroke="#E0218A"
@@ -125,17 +126,19 @@ export default function DashboardPage() {
                 />
 
                   <XAxis
-                    dataKey="day"
+                    dataKey="start"
+                    tickFormatter={start => trendDate.format(new Date(start))}
                     tick={{ fill: '#E0218A', fontFamily: "'Passion One', sans-serif" }}
                   />
 
                   <YAxis
-                    domain={[0, 400]}
+                    allowDecimals={false}
                     tick={{ fill: '#E0218A', fontFamily: "'Passion One', sans-serif" }}
                   />
 
                 <Tooltip
                     cursor={false}
+                    labelFormatter={start => trendDate.format(new Date(String(start)))}
                     contentStyle={{
                       backgroundColor: '#FFECF6',
                       border: '2px solid #E0218A',
@@ -185,13 +188,16 @@ export default function DashboardPage() {
           </thead>
 
           <tbody>
-            {recentAlerts.map((alert) => (
-              <tr key={alert.id}>
-                <td>{alert.rule}</td>
-                <td>{alert.description}</td>
+            {recentHighAlerts.map((alert) => (
+              <tr key={alert.alertId}>
+                <td>{alert.ruleId}</td>
+                <td>{alert.reason}</td>
                 <td>{alert.severity}</td>
              </tr>
             ))}
+            {recentHighAlerts.length === 0 && (
+              <tr><td colSpan={3}>No high-priority alerts in the last seven days.</td></tr>
+            )}
           </tbody>
         </table>
       </section>
