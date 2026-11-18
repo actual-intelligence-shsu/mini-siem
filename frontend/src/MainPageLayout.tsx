@@ -104,6 +104,7 @@ function MainPageLayout({ title, icon, children, isAdmin, signingOut, onSignOut 
             </NavLink>
           )}
 
+
           <button type="button" className="sidebar-button sign-out-button" disabled={signingOut}
             onClick={() => void onSignOut()}>
             <img src={sign_out_icon} alt="Sign Out" />
