@@ -341,6 +341,124 @@
   background: #ffd5df;
   color: #941d3a;
 }
+.admin-management-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.admin-accounts {
+  min-width: 0;
+  overflow: hidden;
+  border: 3px solid #e82e86;
+  border-radius: 0.65rem;
+  background: white;
+  color: #821049;
+  font-family: 'Passion One', sans-serif;
+}
+
+.admin-accounts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0.5rem;
+  background: #e82e86;
+}
+
+.admin-accounts-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: white;
+  font: 700 1rem/1.2 'Passion One', sans-serif;
+}
+
+.admin-accounts-header img {
+  width: 1rem;
+  height: 1rem;
+}
+
+.admin-accounts-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: #febcd8;
+  color: #911851;
+  font: 700 1rem/1 'Passion One', sans-serif;
+}
+
+.admin-accounts-header button :is(img, svg) {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.admin-accounts table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.admin-accounts th,
+.admin-accounts td {
+  padding: 0.15rem 0.3rem;
+}
+
+.admin-accounts th {
+  background: #ffd8e9;
+}
+
+.admin-accounts td + td {
+  border-left: 1px solid #f58bc3;
+}
+
+.account-badge {
+  display: inline-block;
+  padding: 0.02rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.account-badge[data-role] {
+  min-width: 7em;
+  box-sizing: border-box;
+}
+
+.account-badge[data-role='Administrator'] { background: #febcd8; }
+.account-badge[data-role='Analyst']      { background: #ffe68c; }
+.account-badge[data-role='Viewer']       { background: #afe5f4; }
+
+.account-badge[data-active='true'] {
+  background: #c6f6ba;
+  color: #246523;
+}
+
+.account-badge[data-active='false'] {
+  background: #dedede;
+  color: #292929;
+}
+.admin-accounts-header button:enabled {
+  cursor: pointer;
+}
+
+.admin-accounts-header button:disabled {
+  cursor: not-allowed;
+}
+@media (max-width: 680px) {
+  .admin-management-row {
+    grid-template-columns: 1fr;
+  }
+}
 
 @media (max-width: 680px) {
 
