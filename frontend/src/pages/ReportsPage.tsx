@@ -8,7 +8,7 @@ import CoinsIcon from '../assets/CoinsIcon.svg'
 import ShieldIcon from '../assets/ShieldIcon.svg'
 import BellIcon from '../assets/BellIcon.svg'
 import AbCIcon from '../assets/AlertsbyCategoryIcon.svg'
-import decoration from '../assets/HeartsStars.svg'
+import decoration from '../assets/Hearts.png'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import AlertsText from '../assets/AlertsText.svg'
 import PieIcon from '../assets/PieIcon.svg'
@@ -177,9 +177,9 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          {/*<div className="reports-decoration">
-            <img src={decoration} alt="" />
-          </div>*/}
+          <div className="reports-decoration">
+            <img src={decoration}/>
+          </div>
         </div>
 
 
