@@ -1,8 +1,10 @@
-import {useEffect, useState} from 'react'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { get_user_info, get_user_logout, type User } from '../api/auth'
 import MainPageLayout from '../MainPageLayout'
 import homeIcon from '../assets/home_icon.svg'
 import eventsIcon from '../assets/events_icon.svg'
-import alerts_Icon from '../assets/alerts_icon.svg'
+import alertsIcon from '../assets/alerts_icon.svg'
 import incidentsIcon from '../assets/incidents_icon.svg'
 import reportsIcon from '../assets/reports_icon.svg'
 import administrationIcon from '../assets/administration_icon.svg'
@@ -12,35 +14,76 @@ import AlertsPage from './AlertsPage'
 import IncidentsPage from './IncidentsPage'
 import ReportsPage from './ReportsPage'
 import AdministrationPage from './AdministrationPage'
+import Login from './Login'
+import not_found from './404'
 
 const pages = [
-  {hash: '#dashboard', title: 'Dashboard', icon: homeIcon, Page: DashboardPage},
-  {hash: '#events', title: 'Events', icon: eventsIcon, Page: EventsPage},
-  {hash: '#alerts', title: 'Alerts', icon: alerts_Icon, Page: AlertsPage},
-  {hash: '#incidents', title: 'Incidents', icon: incidentsIcon, Page: IncidentsPage},
-  {hash: '#reports', title: 'Reports', icon: reportsIcon, Page: ReportsPage},
-  {hash: '#administration', title: 'Administration', icon: administrationIcon, Page: AdministrationPage}
+  { path: '/dashboard', title: 'Dashboard', icon: homeIcon, Page: DashboardPage },
+  { path: '/events', title: 'Events', icon: eventsIcon, Page: EventsPage },
+  { path: '/alerts', title: 'Alerts', icon: alertsIcon, Page: AlertsPage },
+  { path: '/incidents', title: 'Incidents', icon: incidentsIcon, Page: IncidentsPage },
+  { path: '/reports', title: 'Reports', icon: reportsIcon, Page: ReportsPage },
+  { path: '/administration', title: 'Administration', icon: administrationIcon, Page: AdministrationPage, adminOnly: true },
+  { path: '/not_found', title:'404 Page Not Found', icon:administrationIcon, Page:not_found}
 ]
 
 export default function App() {
- const [hash, setHash] = useState(() => window.location.hash)
- useEffect(() => {
-  function handleNavigation() {
-    setHash(window.location.hash)
-  }
+  const [user, setUser] = useState<User | null>()
+  const [sessionError, setSessionError] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
 
-  window.addEventListener('hashchange', handleNavigation)
-  return () => {
-    window.removeEventListener('hashchange', handleNavigation)
-  }
+  useEffect(() => {
+    const controller = new AbortController()
+    void get_user_info(controller.signal).then(currentUser => {
+      if (!controller.signal.aborted) setUser(currentUser)
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return
+      setSessionError(error instanceof Error ? error.message : 'Could not check your session.')
+      setUser(null)
+    })
+    return () => controller.abort()
   }, [])
 
-  const {title, icon, Page} = pages.find(page => page.hash === hash) ?? pages[0]
+  function handleLogin(currentUser: User) {
+    setSessionError('')
+    setUser(currentUser)
+  }
+
+  async function handleLogout() {
+    setSigningOut(true)
+    setSessionError('')
+    try {
+      await get_user_logout()
+      setUser(null)
+    } catch (error) {
+      setSessionError(error instanceof Error ? error.message : 'Could not sign out.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  if (user === undefined) return <p role="status">Checking your session…</p>
+
+  const isAdmin = user?.role === 'ADMIN'
+
   return (
-        <MainPageLayout title={title} icon={icon}>
-      <Page />
-    </MainPageLayout>
+    <Routes>
+      <Route path="/" element={user ? <Navigate to="/dashboard" replace /> : (
+        <>
+          {sessionError && <p role="alert">{sessionError}</p>}
+          <Login c_user={handleLogin} />
+        </>
+      )} />
+      {pages.map(({ path, title, icon, Page, adminOnly }) => (
+        <Route key={path} path={path} element={user ? (
+          <MainPageLayout title={title} icon={icon} isAdmin={isAdmin}
+            signingOut={signingOut} onSignOut={handleLogout}>
+            {sessionError && <p role="alert">{sessionError}</p>}
+            {adminOnly && !isAdmin ? <p role="alert">Administrator access is required.</p> : <Page />}
+          </MainPageLayout>
+        ) : <Navigate to="/" replace />} />
+      ))}
+      <Route path="*" element={<Navigate to={user ? '/not_found' : '/'} replace />} />
+    </Routes>
   )
 }
-
-

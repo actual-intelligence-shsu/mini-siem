@@ -7,16 +7,20 @@ import reports_icon from './assets/reports_icon.svg'
 import administration_icon from './assets/administration_icon.svg'
 import sign_out_icon from './assets/sign_out_icon.svg'
 import { useState, useEffect } from 'react'
+import { NavLink } from 'react-router-dom'
 import refresh_icon from './assets/refresh_icon.svg'
 import type { ReactNode } from 'react'
 type MainPageLayoutProps = {
   title: string
   icon: string
   children: ReactNode
+  isAdmin: boolean
+  signingOut: boolean
+  onSignOut: () => Promise<void>
 }
 
-function MainPageLayout({ title, icon, children }: MainPageLayoutProps) {    
-  const [lastRefreshTime, setLastRefreshTime] = useState(
+function MainPageLayout({ title, icon, children, isAdmin, signingOut, onSignOut }: MainPageLayoutProps) {
+  const [lastRefreshTime] = useState(
     () => Date.now() //initial timer
   )
 
@@ -42,13 +46,12 @@ function MainPageLayout({ title, icon, children }: MainPageLayoutProps) {
   )
 
   const minutes = Math.floor(elapsedSeconds / 60)
-  const seconds = elapsedSeconds % 60
 
   const lastRefresh = elapsedSeconds < 60
     ? `${elapsedSeconds} seconds ago`
     : `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
   return (
-    <div className="dashboard">                   
+    <div className="dashboard">
       <header className="topbar">
         <h1>Barbie's DreamSOC</h1>
          <div className="page-title">
@@ -63,11 +66,8 @@ function MainPageLayout({ title, icon, children }: MainPageLayoutProps) {
 
             <button
               className="refresh-button"
-              onClick={() => {
-                const currentTime = Date.now()
-                setLastRefreshTime(currentTime)
-                setNow(currentTime)
-              }}
+              onClick={() => window.location.reload()}
+
             >
               <span>Refresh</span>
               <img src={refresh_icon} alt="" />
@@ -75,36 +75,40 @@ function MainPageLayout({ title, icon, children }: MainPageLayoutProps) {
           </div>
       </header>
 
-      <div className="dashboard-body"> 
+      <div className="dashboard-body">
 
         <nav className="sidebar">
-          <a href="#dashboard" className="sidebar-button">
+          <NavLink to="/dashboard" className="sidebar-button">
             <img src={home_icon} alt="Home" />
-          </a>
+          </NavLink>
 
-          <a href="#events" className="sidebar-button">
+          <NavLink to="/events" className="sidebar-button">
             <img src={events_icon} alt="Events" />
-          </a>
+          </NavLink>
 
-          <a href="#alerts" className="sidebar-button">
+          <NavLink to="/alerts" className="sidebar-button">
             <img src={alerts_icon} alt="Alerts" />
-          </a>
+          </NavLink>
 
-          <a href="#incidents" className="sidebar-button">
+          <NavLink to="/incidents" className="sidebar-button">
             <img src={incidents_icon} alt="Incidents" />
-          </a>
+          </NavLink>
 
-          <a href="#reports" className="sidebar-button">
+          <NavLink to="/reports" className="sidebar-button">
             <img src={reports_icon} alt="Reports" />
-          </a>
+          </NavLink>
 
-          <a href="#administration" className="sidebar-button">
-            <img src={administration_icon} alt="Administration" />
-          </a>
+          {isAdmin && (
+            <NavLink to="/administration" className="sidebar-button">
+              <img src={administration_icon} alt="Administration" />
+            </NavLink>
+          )}
 
-          <a href="#sign-out" className="sidebar-button">
+
+          <button type="button" className="sidebar-button sign-out-button" disabled={signingOut}
+            onClick={() => void onSignOut()}>
             <img src={sign_out_icon} alt="Sign Out" />
-          </a>
+          </button>
         </nav>
 
         <main className="content">
