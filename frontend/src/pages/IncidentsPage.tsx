@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { getCsrf } from '../api/auth'
 import '../css/IncidentsPage.css'
 
 const incidentStatuses = {
@@ -23,6 +25,36 @@ type IncidentSummary = {
 type IncidentPage = {
   content: IncidentSummary[]
   totalElements: number
+}
+
+type IncidentDetail = {
+  incident: IncidentSummary & { createdBy: number; createdAt: string }
+  description: string | null
+  resolutionSummary: string | null
+  createdByUsername?: string
+  alerts: { alertId: number; ruleId: string; severity: string; reason: string }[]
+  notes: { noteId: number; authorUsername: string; body: string; createdAt: string }[]
+}
+
+async function requestIncidentJson<T>(path: string, errorMessage: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, { ...options, credentials: 'include' })
+  if (response.status === 401) throw new Error('Sign in to access incidents.')
+  if (response.status === 403) throw new Error(`${errorMessage}. Check your session and permissions.`)
+  if (response.status === 429) throw new Error('Too many requests. Wait a moment and try again.')
+  if (!response.ok) throw new Error(`${errorMessage} (HTTP ${response.status}).`)
+  return response.json()
+}
+
+async function addIncidentNote(incidentId: number, body: string) {
+  const csrfHeaders = await getCsrf()
+  return requestIncidentJson<IncidentDetail>(`/incidents/${incidentId}/notes`, 'Could not save note', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...csrfHeaders,
+    },
+    body: JSON.stringify({ body }),
+  })
 }
 
 async function listIncidents(
@@ -63,248 +95,197 @@ function incidentLabel(id: number) {
   return `INC-${String(id).padStart(3, '0')}`
 }
 
-function IncidentDetailsPreview({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const selectedIncident = {
-    id: 'INC-000',
-    description: 'sample_description',
-    status: 'Open',
-    owner: 'Owner',
-    createdBy: 'Analyst B',
-    createdAt: '2001-01-01',
-    lastUpdated: 'Last Updated',
-    amtLinkedAlerts: '0',
-    summary: 'sample_summary',
-  }
-  const linkedAlerts = [
-    {
-      id: 'ALT-0003',
-      rule: 'DET-03',
-      description: 'Inactive Account Login',
-      severity: 'Critical'
-    },
-    {
-      id: 'ALT-0002',
-      rule: 'DET-02',
-      description: 'Suspicious MFA Activity',
-      severity: 'High'
-    },
-    {
-      id: 'ALT-0001',
-      rule: 'DET-01',
-      description: 'Failed Login Burst',
-      severity: 'Medium'
-    },
-    {
-      id: 'ALT-0001',
-      rule: 'DET-01',
-      description: 'Failed Login Burst',
-      severity: 'Medium'
-    }
-  ]
-
-  const [investigationNotes, setInvestigationNotes] = useState([
-    {
-      id: 1,
-      incidentId: 'INC-001',
-      author: 'Analyst A',
-      text: 'Reviewing authentication events and checking whether the account activity was authorized.',
-      createdAt: '2001-01-01 01:01:01 UTC'
-    }
-  ])
-
+function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
+  incidentId: number
+  onClose: () => void
+  onNoteSaved: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [detail, setDetail] = useState<IncidentDetail | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [retry, setRetry] = useState(0)
   const [newNote, setNewNote] = useState('')
+  const [savingNote, setSavingNote] = useState(false)
+  const [noteError, setNoteError] = useState('')
 
-  if (!open) return null
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void requestIncidentJson<IncidentDetail>(`/incidents/${incidentId}`, 'Could not load incident details', {
+      signal: controller.signal,
+    }).then(result => {
+      if (!controller.signal.aborted) setDetail(result)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setLoadError(error instanceof Error ? error.message : 'Could not load incident details.')
+      }
+    })
+    return () => controller.abort()
+  }, [incidentId, retry])
+
+  async function saveNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const body = newNote.trim()
+    if (!body || savingNote) return
+
+    setNoteError('')
+    setSavingNote(true)
+    try {
+      const updated = await addIncidentNote(incidentId, body)
+      setDetail(updated)
+      setNewNote('')
+      onNoteSaved()
+    } catch (error) {
+      setNoteError(error instanceof Error ? error.message : 'Could not save note.')
+    } finally {
+      setSavingNote(false)
+    }
+  }
+
+  const incident = detail?.incident
 
   return (
-    <div className="incident-modal-layer">
+    <dialog
+      ref={dialog}
+      className="incident-modal"
+      aria-labelledby="incident-modal-title"
+      onClose={onClose}
+      onClick={event => {
+        const panel = event.currentTarget
+        if (event.target !== panel) return
 
-      <button
-        type="button"
-        className="incident-modal-overlay"
-        aria-label="Close incident details"
-        onClick={onClose}
-      />
-
-      <div
-        className="incident-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="incident-modal-title"
-      >
-
-        <div className="incident-modal-header">
-
-          <div className="left-header">
-            <h2 id="incident-modal-title">Incident Details</h2>
-            <h4 id="incident-modal-title">Incident ID: {selectedIncident.id}</h4>
-          </div>
-
-          <h3 id="incident-modal-title">Just because life is plasticㅤ❤︎<br />ㅤㅤㅤdoesn't mean incidents don't happen!</h3>
-
-          <button
-            type="button"
-            onClick={onClose}>
-            X
-          </button>
+        const { left, right, top, bottom } = panel.getBoundingClientRect()
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+          panel.close()
+        }
+      }}
+    >
+      <div className="incident-modal-header">
+        <div className="left-header">
+          <h2 id="incident-modal-title">Incident Details</h2>
+          <h4>Incident ID: {incidentLabel(incidentId)}</h4>
         </div>
 
+        <h3>Just because life is plasticㅤ❤︎<br />ㅤㅤㅤdoesn't mean incidents don't happen!</h3>
 
+        <button type="button" aria-label="Close incident details" onClick={() => dialog.current?.close()}>
+          X
+        </button>
+      </div>
 
-        <div className="middle-section">
+      {loadError && (
+        <div className="incidents-empty">
+          <p role="alert">{loadError}</p>
+          <button className="incident-action" type="button" onClick={() => {
+            setLoadError('')
+            setRetry(current => current + 1)
+          }}>Retry</button>
+        </div>
+      )}
+      {!detail && !loadError && <p className="incidents-empty" role="status">Loading incident details…</p>}
 
-          <div className="middle-left-column">
+      {detail && incident && (
+        <>
+          <div className="middle-section">
+            <div className="middle-left-column">
+              <div className="description-box">
+                <h1>Description</h1>
+                <h2>{detail.description || 'No description provided.'}</h2>
+              </div>
 
-            <div className="description-box">
-              <h1>Description</h1>
-              <h2>{selectedIncident.description}</h2>
+              <div className="linked-alerts-section">
+                <h3 className="linked-alerts-heading">Linked Alerts</h3>
+                <div className="linked-alerts-list">
+                  {detail.alerts.length === 0 && <p className="incidents-empty">No linked alerts.</p>}
+                  {detail.alerts.map(alert => (
+                    <div className="linked-alert-card" key={alert.alertId}>
+                      <div className="linked-alert-info">
+                        <div className="linked-alert-name">
+                          ALT-{String(alert.alertId).padStart(4, '0')} • {alert.ruleId}
+                        </div>
+                        <div className="linked-alert-description">{alert.reason}</div>
+                      </div>
+                      <span className={`linked-alert-severity ${alert.severity.toLowerCase()}`}>
+                        {alert.severity}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            <div className="linked-alerts-section">
+            <div className="middle-right-column">
+              <div className="incident-info-row">
+                <span>Status</span>
+                <span>{incidentStatuses[incident.status]}</span>
+              </div>
+              <div className="incident-info-row">
+                <span>Owner</span>
+                <span>{incident.ownerUsername ?? 'Unassigned'}</span>
+              </div>
+              <div className="incident-info-row">
+                <span>Created by</span>
+                <span>{detail.createdByUsername ?? `User #${incident.createdBy}`}</span>
+              </div>
+              <div className="incident-info-row">
+                <span>Created at</span>
+                <span>{new Date(incident.createdAt).toLocaleString()}</span>
+              </div>
+              <div className="incident-info-row">
+                <span>Last Updated</span>
+                <span>{new Date(incident.updatedAt).toLocaleString()}</span>
+              </div>
+              <div className="incident-info-row">
+                <span>Linked Alerts</span>
+                <span>{detail.alerts.length}</span>
+              </div>
+              <span className="resolution-summary-heading">Resolution Summary</span>
+              <div className="resolution-summary">{detail.resolutionSummary || 'No resolution summary yet.'}</div>
+            </div>
+          </div>
 
-              <h3 className="linked-alerts-heading">Linked Alerts</h3>
-
-              <div className="linked-alerts-list">
-                {linkedAlerts.map((alert, index) => (
-
-                  <div className="linked-alert-card" key={`${alert.id}-${index}`}>
-
-                    <div className="linked-alert-info">
-                      <div className="linked-alert-name">
-                        {alert.id} • {alert.rule}
-                      </div>
-
-                      <div className="linked-alert-description">
-                        {alert.description}
-                      </div>
+          <div className="investigation-notes-section">
+            <h2 className="investigation-notes-heading">Investigation Notes</h2>
+            <div className="investigation-notes-box">
+              <div className="investigation-notes-list">
+                {detail.notes.length === 0 && <p className="incidents-empty">No investigation notes yet.</p>}
+                {detail.notes.map(note => (
+                  <div className="investigation-note" key={note.noteId}>
+                    <div className="investigation-note-text">
+                      <span className="investigation-note-author">{note.authorUsername}:</span>
+                      {' '}{note.body}
                     </div>
-
-                    <span className={`linked-alert-severity ${alert.severity.toLowerCase()}`}>
-                      {alert.severity}
-                    </span>
-
+                    <time className="investigation-note-date" dateTime={note.createdAt}>
+                      {new Date(note.createdAt).toLocaleString()}
+                    </time>
                   </div>
-
                 ))}
               </div>
 
+              <form className="investigation-note-form" onSubmit={saveNote}>
+                <label htmlFor="new-investigation-note">Add Investigation Note</label>
+                <input
+                  id="new-investigation-note"
+                  type="text"
+                  placeholder="Enter investigation findings..."
+                  value={newNote}
+                  maxLength={4000}
+                  disabled={savingNote}
+                  onChange={event => setNewNote(event.target.value)}
+                />
+                {noteError && <p className="incident-note-error" role="alert">{noteError}</p>}
+                <button type="submit" disabled={savingNote || !newNote.trim()}>
+                  {savingNote ? 'Saving…' : 'Add Note'}
+                </button>
+              </form>
             </div>
-
           </div>
-
-          <div className="middle-right-column">
-
-            <div className="incident-info-row">
-              <span>Status</span>
-              <span>{selectedIncident.status}</span>
-            </div>
-
-            <div className="incident-info-row">
-              <span>Owner</span>
-              <span>{selectedIncident.owner}</span>
-            </div>
-
-            <div className="incident-info-row">
-              <span>Created by</span>
-              <span>{selectedIncident.createdBy}</span>
-            </div>
-
-            <div className="incident-info-row">
-              <span>Created at</span>
-              <span>{selectedIncident.createdAt}</span>
-            </div>
-
-            <div className="incident-info-row">
-              <span>Last Updated</span>
-              <span>{selectedIncident.lastUpdated}</span>
-            </div>
-
-            <div className="incident-info-row">
-              <span>Linked Alerts</span>
-              <span>{selectedIncident.amtLinkedAlerts.length}</span>
-            </div>
-
-            <span className="resolution-summary-heading">Resolution Summary</span>
-
-            <div className='resolution-summary'>
-              {selectedIncident.summary}
-            </div>
-
-          </div>
-
-        </div>
-
-        <div className="investigation-notes-section">
-
-          <h2 className="investigation-notes-heading">
-            Investigation Notes
-          </h2>
-
-          <div className="investigation-notes-box">
-
-            <div className="investigation-notes-list">
-              {investigationNotes
-                .filter((note) => note.incidentId === selectedIncident.id)
-                .map((note) => (
-                  <div className="investigation-note" key={note.id}>
-
-                    <div className="investigation-note-text">
-                      <span className="investigation-note-author">
-                        {note.author}:
-                      </span>
-                      {' '}{note.text}
-                    </div>
-
-                    <span className="investigation-note-date">
-                      {note.createdAt}
-                    </span>
-
-                  </div>
-                ))}
-            </div>
-
-            <form
-              className="investigation-note-form"
-              onSubmit={(e) => {
-                e.preventDefault()
-
-                if (!newNote.trim()) return
-
-                setInvestigationNotes((previousNotes) => [
-                  ...previousNotes,
-                  {
-                    id: Date.now(),
-                    incidentId: selectedIncident.id,
-                    author: 'Analyst A',
-                    text: newNote.trim(),
-                    createdAt: new Date().toISOString()
-                      .replace('T', ' ').slice(0, 19) + ' UTC'
-                  }
-                ])
-
-                setNewNote('')
-              }}
-            >
-              <label htmlFor="new-investigation-note">
-                Add Investigation Note
-              </label>
-
-              <input
-                id="new-investigation-note"
-                type="text"
-                placeholder="Enter investigation findings..."
-                value={newNote}
-                onChange={(e) => setNewNote(e.target.value)}
-              />
-
-              <button type="submit">Add Note</button>
-            </form>
-
-          </div>
-
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </dialog>
   )
 }
 
@@ -317,7 +298,8 @@ export default function IncidentsPage() {
   const [revision, setRevision] = useState(0)
   const [listing, setListing] = useState<IncidentSummary[] | null>(null)
   const [listError, setListError] = useState('')
-  const [showDetailsPreview, setShowDetailsPreview] = useState(false)
+  const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(null)
+  const [noteRevision, setNoteRevision] = useState(0)
 
   useEffect(() => {
     const next = searchTerm.trim()
@@ -336,14 +318,17 @@ export default function IncidentsPage() {
     const status = statusFilter === 'ALL' ? undefined : statusFilter
 
     void listAllIncidents({ status, search }, controller.signal).then(result => {
-      if (!controller.signal.aborted) setListing(result)
+      if (!controller.signal.aborted) {
+        setListing(result)
+        setListError('')
+      }
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
         setListError(error instanceof Error ? error.message : 'Could not load incidents.')
       }
     })
     return () => controller.abort()
-  }, [revision, statusFilter, search])
+  }, [revision, noteRevision, statusFilter, search])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -438,7 +423,7 @@ export default function IncidentsPage() {
                 <td>{incident.alertCount}</td>
                 <td>{new Date(incident.updatedAt).toLocaleString()}</td>
                 <td>
-                  <button type="button" className="incident-action-button" onClick={() => setShowDetailsPreview(true)}>
+                  <button type="button" className="incident-action-button" onClick={() => setSelectedIncidentId(incident.incidentId)}>
                     View Details
                   </button>
                 </td>
@@ -459,7 +444,14 @@ export default function IncidentsPage() {
         )}
       </div>
 
-      <IncidentDetailsPreview open={showDetailsPreview} onClose={() => setShowDetailsPreview(false)} />
+      {selectedIncidentId !== null && (
+        <IncidentDetails
+          key={selectedIncidentId}
+          incidentId={selectedIncidentId}
+          onClose={() => setSelectedIncidentId(null)}
+          onNoteSaved={() => setNoteRevision(current => current + 1)}
+        />
+      )}
     </div>
   )
 }
