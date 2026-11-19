@@ -32,7 +32,7 @@ class BackupTest {
         var actor = users.create(new UserAdminService.NewUser(
                 username, "ANALYST", "temporary-test-password"));
 
-        var result = backupService.backup(actor.userId(), actor.username());
+        var result = backupService.backup(actor.userId(), actor.username(), "Before demo");
 
         Path repoRoot = Path.of("..").toAbsolutePath().normalize();
         Path dump = repoRoot.resolve(result.fileId()).normalize();
@@ -40,8 +40,11 @@ class BackupTest {
 
         try {
             assertEquals("SUCCEEDED", result.status());
+            assertTrue(dump.getFileName().toString().endsWith("-Before-demo.dump"));
             assertTrue(Files.isRegularFile(dump), "backup dump should exist");
             assertTrue(Files.isRegularFile(checksumFile), "checksum sidecar should exist");
+            assertTrue(backupService.listBackups().contains(new BackupService.StoredBackup(dump.getFileName().toString())),
+                    "the newly created backup should appear in the restore picker");
 
             String actualHash = HexFormat.of().formatHex(
                     MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(dump)));
