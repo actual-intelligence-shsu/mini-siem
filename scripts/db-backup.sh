@@ -4,9 +4,15 @@ cd "$(dirname "$0")/.."
 # Backups contain passwords, security logs, and audit history. Keep them private.
 umask 077
 
+label=${1:-}
+if [[ $# -gt 1 || ( -n "$label" && ! "$label" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$ ) ]]; then
+  echo 'Usage: scripts/db-backup.sh [backup-name]' >&2
+  exit 2
+fi
+
 mkdir -p backups
 chmod 700 backups
-filename="backups/mini-siem-$(date -u +%Y%m%dT%H%M%SZ).dump"
+filename="backups/mini-siem-$(date -u +%Y%m%dT%H%M%SZ)${label:+-$label}.dump"
 if [[ -e "$filename" ]]; then
   echo "Backup path already exists: $filename" >&2
   exit 1
