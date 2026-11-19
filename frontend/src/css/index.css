@@ -66,6 +66,38 @@ body {
   margin: 0;
 }
 
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FFECF6;
+  border: 1px solid #E0218A;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #F768A0;
+  border: 2px solid #E0218A;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: #FFECF6;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  :root {
+    scrollbar-color: #F768A0 #FFECF6;
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+}
+
 h1,
 h2 {
   font-family: var(--heading);

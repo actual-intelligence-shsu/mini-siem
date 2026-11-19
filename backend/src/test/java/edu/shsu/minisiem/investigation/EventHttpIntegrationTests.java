@@ -46,8 +46,8 @@ class EventHttpIntegrationTests {
                 + UUID.randomUUID().toString().replace("-", "");
         long eventId = jdbc.queryForObject("""
                 INSERT INTO event(batch_id,source_id,account_key,occurred_at,time_quality,
-                                  category,event_type,outcome,raw_json,fingerprint)
-                VALUES (?, ?, ?, ?, 'ORIGINAL', 'IAM', 'login', 'failed', CAST(? AS jsonb), ?)
+                                  category,event_type,outcome,src_ip,raw_json,fingerprint)
+                VALUES (?, ?, ?, ?, 'ORIGINAL', 'IAM', 'login', 'failed', '192.0.2.10', CAST(? AS jsonb), ?)
                 RETURNING event_id
                 """, Long.class, batchId, sourceId, username,
                 Timestamp.from(Instant.parse("2026-11-10T12:00:00Z")),
@@ -55,6 +55,7 @@ class EventHttpIntegrationTests {
         try {
             HttpClient visitor = client();
             assertEquals(401, get(visitor, "/api/v1/events").statusCode());
+            assertEquals(401, get(visitor, "/api/v1/events/filter-options").statusCode());
             assertEquals(401, get(visitor, "/api/v1/events/" + eventId).statusCode());
 
             HttpClient analyst = client();
@@ -64,7 +65,15 @@ class EventHttpIntegrationTests {
                     json.writeValueAsString(Map.of("username", username,
                             "password", "local-analyst-test-password")), token);
             assertEquals(200, login.statusCode(), login.body());
-            String listPath = "/api/v1/events?accountKey=" + username + "&size=5";
+            var options = get(analyst, "/api/v1/events/filter-options");
+            assertEquals(200, options.statusCode(), options.body());
+            var filters = json.readTree(options.body());
+            assertTrue(filters.path("categories").toString().contains("\"IAM\""));
+            assertTrue(filters.path("outcomes").toString().contains("\"failed\""));
+            assertTrue(filters.path("eventTypes").toString().contains("\"login\""));
+
+            String listPath = "/api/v1/events?accountKey=" + username
+                    + "&category=IAM&outcome=failed&eventType=login&q=192.0.2&size=5";
             HttpResponse<String> list = get(analyst, listPath);
             assertEquals(200, list.statusCode(), list.body());
             assertEquals(1, json.readTree(list.body()).path("totalElements").asInt());
