@@ -38,8 +38,9 @@ public class IncidentService {
                             String entityKey, String reason, List<Long> eventIds) { }
     public record Note(long noteId, long authorId, String authorUsername,
                        OffsetDateTime createdAt, String body) { }
-    public record Detail(Summary incident, String description, String resolutionSummary,
+    public record Detail(Summary incident, String description, String resolutionSummary, String createdByUsername,
                          List<AlertLink> alerts, List<Note> notes) { }
+    private record DetailFields(String description, String resolutionSummary, String createdByUsername) { }
     private record AlertColumns(long alertId, String ruleId, String severity,
                                 String status, String entityKey, String reason) { }
 
@@ -88,9 +89,12 @@ public class IncidentService {
     @Transactional(readOnly = true)
     public Detail get(long id) {
         Summary incident = find(id);
-        String[] extras = jdbc.queryForObject(
-                "SELECT description, resolution FROM incident WHERE incident_id=?",
-                (rs, row) -> new String[] { rs.getString("description"), rs.getString("resolution") }, id);
+        DetailFields fields = jdbc.queryForObject("""
+                SELECT i.description, i.resolution, u.username AS created_by_username
+                  FROM incident i JOIN app_user u ON u.user_id=i.created_by
+                 WHERE i.incident_id=?
+                """, (rs, row) -> new DetailFields(rs.getString("description"), rs.getString("resolution"),
+                rs.getString("created_by_username")), id);
         List<AlertLink> alerts = new ArrayList<>();
         List<AlertColumns> linked = jdbc.query("""
                 SELECT a.alert_id, a.rule_id, a.severity, a.status, a.entity_key, a.reason
@@ -113,7 +117,8 @@ public class IncidentService {
                 """, (rs, row) -> new Note(rs.getLong("note_id"), rs.getLong("author_id"),
                 rs.getString("author_username"), rs.getObject("created_at", OffsetDateTime.class),
                 rs.getString("body")), id);
-        return new Detail(incident, extras[0], extras[1], alerts, notes);
+        return new Detail(incident, fields.description(), fields.resolutionSummary(),
+                fields.createdByUsername(), alerts, notes);
     }
 
     @Transactional

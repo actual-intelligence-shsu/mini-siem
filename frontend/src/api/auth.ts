@@ -4,7 +4,7 @@ export type User = {
   role: 'ADMIN' | 'ANALYST'
 }
 
-async function getCsrf() {
+export async function getCsrf() {
   const response = await fetch('/api/v1/session/csrf', { credentials: 'include' })
   if (!response.ok) throw new Error(`Could not get a session token (HTTP ${response.status}).`)
   const { headerName, token }: { headerName: string; token: string } = await response.json()
