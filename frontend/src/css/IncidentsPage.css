@@ -1,0 +1,238 @@
+
+.incidents-page {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 100%;
+
+  background-color: #FFABDA;
+  border: 3px solid #E0218A;
+  border-radius: 15px;
+
+  padding: 15px;
+}
+
+.incidents-page h1 {
+  font-family: 'Pacifico', cursive;
+  font-size: 50px;
+  font-weight: 400;
+  -webkit-text-stroke: 5px #E0218A;
+  paint-order: stroke fill;
+  color: #FFECF6;
+  text-align: left;
+  margin: 1% 0 2% 1%;
+}
+
+.incidents-counters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.incident-counter {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+
+  height: 75px;
+
+  background-color: #FFECF6;
+  border: 3px solid #E0218A;
+  border-radius: 15px;
+
+  overflow: hidden;
+}
+
+.incident-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-right: 2px solid #E0218A;
+
+  font-family: 'Passion One', sans-serif;
+  font-size: 36px;
+  color: #E0218A;
+}
+
+.incident-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-family: 'Pacifico', cursive;
+  font-size: clamp(16px, 2vw, 40px);
+  color: #E0218A;
+}
+
+
+/*!!!!!!!!!!!!!SEARCH BAR!!!!!!!!!!!!!*/
+
+
+.incidents-search {
+  width: 80%;
+  margin: 20px auto;
+}
+
+.incidents-search input {
+  width: 100%;
+  height: 52px;
+  box-sizing: border-box;
+
+  background-color: #FFECF6;
+  border: 2px solid #E0218A;
+  border-radius: 15px;
+
+  padding: 0 28px;
+
+  font-family: 'Pacifico', cursive;
+  font-size: 18px;
+  color: #E0218A;
+
+  box-shadow: 2px 4px 3px rgba(100, 20, 60, 0.35);
+}
+
+.incidents-search input::placeholder {
+  color: #F18DBC;
+  opacity: 1;
+}
+
+.incidents-search input:focus {
+  outline: none;
+  border-color: #C71572;
+}
+
+
+/*!!!!!!!!!!!!!STATUS FILTER!!!!!!!!!!!!!*/
+
+
+
+.incidents-status-filters {
+  display: flex;
+  align-items: center;
+  gap: 35px;
+  flex-wrap: wrap;
+  margin: 20px 10px;
+}
+
+.status-title {
+  font-family: 'Pacifico', cursive;
+  font-size: 24px;
+  color: #FFECF6;
+  -webkit-text-stroke: 2px #E0218A;
+  paint-order: stroke fill;
+}
+
+.status-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  font-family: 'Pacifico', cursive;
+  font-size: 17px;
+  color: #FFECF6;
+  -webkit-text-stroke: 2px #E0218A;
+  paint-order: stroke fill;
+}
+
+.status-option input {
+  appearance: none;
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+
+  border: 1px solid #E0218A;
+  border-radius: 50%;
+  background-color: #FFECF6;
+
+  box-shadow: 1px 3px 3px rgba(100, 20, 60, 0.4);
+  cursor: pointer;
+}
+
+.status-option input:checked {
+  background-color: #E0218A;
+  background-image: radial-gradient(circle, white 4px, transparent 5px);
+}
+
+.status-option input:focus-visible {
+  outline: 2px solid #97135B;
+  outline-offset: 3px;
+}
+
+
+/*!!!!!!!!!!!!!INCIDENT TABLE!!!!!!!!!!!!!*/
+
+
+.incidents-table-container {
+  width: 100%;
+  height: 54vh;
+  overflow: auto;
+  margin-top: 15px;
+}
+
+.incidents-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  font-family: 'Passion One', sans-serif;
+  color: #C71572;
+}
+
+.incidents-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+
+  background-color: #FFABDA;
+  color: #FFECF6;
+
+  font-size: 16px;
+  text-align: left;
+  font-weight: 400;
+  padding: 10px 8px;
+
+  -webkit-text-stroke: 2px #E0218A;
+  paint-order: stroke fill;
+  font-size: 20px;
+}
+
+.incidents-table td {
+  font-size: 17px;
+  padding: 10px 8px;
+  text-align: left;
+}
+
+.incidents-table tr {
+  border-bottom: 2px solid #E0218A;
+  -webkit-text-stroke: 1px #FFECF6;
+  color: #E0218A;
+  paint-order: stroke fill;
+}
+
+.incidents-table-container::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.incidents-table-container::-webkit-scrollbar-track {
+  background: #FFECF6;
+  border: 1px solid #E0218A;
+  border-radius: 8px;
+}
+
+.incidents-table-container::-webkit-scrollbar-thumb {
+  background: #F18DBC;
+  border: 2px solid #E0218A;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+
+.incidents-empty {
+  font-family: 'Passion One', sans-serif;
+  color: #E0218A;
+  text-align: center;
+  font-size: 18px;
+}
+
