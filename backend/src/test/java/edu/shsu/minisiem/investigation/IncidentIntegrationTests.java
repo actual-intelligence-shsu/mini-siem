@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import edu.shsu.minisiem.detection.AlertController;
 import edu.shsu.minisiem.administration.service.AuditService;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,6 +88,30 @@ class IncidentIntegrationTests {
         assertEquals(4, unassigned.incident().rowVersion());
         bad(() -> incidents.edit(a.incident().incidentId(),
                 new IncidentService.Edit(4, null, null, null, null, secondAnalyst, null, null)));
+    }
+
+    @Test
+    void searchesIncidentsBeforePaginationAndCountsOnlyMatches() {
+        String prefix = UUID.randomUUID().toString();
+        String search = prefix + "_%!";
+        var first = incidents.create(new IncidentService.Create(search + " first", null, "LOW", actor,
+                List.of(firstAlert)), actor).incident();
+        var second = incidents.create(new IncidentService.Create(search + " second", null, "HIGH", null,
+                List.of(secondAlert)), actor).incident();
+        incidents.create(new IncidentService.Create(prefix + "AB! unrelated", null, "HIGH", null,
+                List.of(secondAlert)), actor);
+
+        var newest = incidents.list(0, 1, null, null, null, search.toUpperCase(Locale.ROOT));
+        var older = incidents.list(1, 1, null, null, null, search);
+        assertEquals(2, newest.totalElements());
+        assertEquals(2, older.totalElements());
+        assertEquals(second.incidentId(), newest.content().getFirst().incidentId());
+        assertEquals(first.incidentId(), older.content().getFirst().incidentId());
+        assertEquals(1, incidents.list(0, 1, "OPEN", "LOW", null, search).totalElements());
+        assertEquals(first.incidentId(), incidents.list(0, 1, null, null, null, first.ownerUsername())
+                .content().getFirst().incidentId());
+        assertEquals(first.incidentId(), incidents.list(0, 1, null, null, actor,
+                "inc-%03d".formatted(first.incidentId())).content().getFirst().incidentId());
     }
 
     @Test

@@ -151,7 +151,7 @@
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 3px 4px rgba(75, 15, 45, 0.4);
-
+  height: 30vh;
   grid-column: 2 / 4;
   grid-row: 2;
 }
@@ -175,7 +175,7 @@
 
 .recent-alerts th {
   font-family: 'Pacifico', cursive;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   text-align: left;
 }
@@ -188,7 +188,7 @@
 
 .recent-alerts td {
   font-family: 'Passion One', sans-serif;
-  font-size: 14px;
+  font-size: 18px;
 }
 
 .recent-alerts tr:last-child td {
