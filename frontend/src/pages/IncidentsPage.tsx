@@ -39,7 +39,22 @@ async function listIncidents(
   return response.json()
 }
 
-const pageSize = 25
+async function listAllIncidents(
+  { status, search }: { status?: IncidentStatus; search: string },
+  signal: AbortSignal,
+): Promise<IncidentSummary[]> {
+  const batchSize = 100
+  const incidents = new Map<number, IncidentSummary>()
+
+  for (let page = 0; ; page++) {
+    const { content, totalElements } = await listIncidents({ page, size: batchSize, status, search }, signal)
+    for (const incident of content) incidents.set(incident.incidentId, incident)
+    if (content.length < batchSize || (page + 1) * batchSize >= totalElements) {
+      return [...incidents.values()]
+    }
+  }
+}
+
 const countedStatuses = ['OPEN', 'INVESTIGATING', 'CLOSED'] as const
 const statuses = Object.keys(incidentStatuses) as IncidentStatus[]
 const statusFilters = ['ALL', ...statuses] as const
@@ -299,9 +314,8 @@ export default function IncidentsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<IncidentStatus | 'ALL'>('ALL')
-  const [page, setPage] = useState(0)
   const [revision, setRevision] = useState(0)
-  const [listing, setListing] = useState<IncidentPage | null>(null)
+  const [listing, setListing] = useState<IncidentSummary[] | null>(null)
   const [listError, setListError] = useState('')
   const [showDetailsPreview, setShowDetailsPreview] = useState(false)
 
@@ -312,7 +326,6 @@ export default function IncidentsPage() {
     const timeout = window.setTimeout(() => {
       setListing(null)
       setListError('')
-      setPage(0)
       setSearch(next)
     }, 250)
     return () => window.clearTimeout(timeout)
@@ -322,21 +335,15 @@ export default function IncidentsPage() {
     const controller = new AbortController()
     const status = statusFilter === 'ALL' ? undefined : statusFilter
 
-    void listIncidents({ page, size: pageSize, status, search }, controller.signal).then(result => {
-      if (controller.signal.aborted) return
-      const lastPage = Math.max(0, Math.ceil(result.totalElements / pageSize) - 1)
-      if (page > lastPage) {
-        setPage(lastPage)
-        return
-      }
-      setListing(result)
+    void listAllIncidents({ status, search }, controller.signal).then(result => {
+      if (!controller.signal.aborted) setListing(result)
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
         setListError(error instanceof Error ? error.message : 'Could not load incidents.')
       }
     })
     return () => controller.abort()
-  }, [page, revision, statusFilter, search])
+  }, [revision, statusFilter, search])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -356,19 +363,11 @@ export default function IncidentsPage() {
     return () => controller.abort()
   }, [revision])
 
-  function changePage(next: number) {
-    setListing(null)
-    setListError('')
-    setPage(next)
-  }
-
   function refreshIncidents() {
     setListing(null)
     setListError('')
     setRevision(current => current + 1)
   }
-
-  const pageCount = listing ? Math.ceil(listing.totalElements / pageSize) : 0
 
   return (
     <div className="incidents-page">
@@ -404,7 +403,8 @@ export default function IncidentsPage() {
               value={status}
               checked={statusFilter === status}
               onChange={() => {
-                changePage(0)
+                setListing(null)
+                setListError('')
                 setStatusFilter(status)
               }}
             />
@@ -413,7 +413,7 @@ export default function IncidentsPage() {
         ))}
       </div>
 
-      <div className="incidents-table-container">
+      <div className="incidents-table-container" role="region" aria-label="Incident results" tabIndex={0}>
         <table className="incidents-table" aria-label="Incidents">
           <thead>
             <tr>
@@ -428,7 +428,7 @@ export default function IncidentsPage() {
             </tr>
           </thead>
           <tbody>
-            {listing?.content.map(incident => (
+            {listing?.map(incident => (
               <tr key={incident.incidentId}>
                 <td>{incidentLabel(incident.incidentId)}</td>
                 <td>{incident.title}</td>
@@ -454,20 +454,11 @@ export default function IncidentsPage() {
           </div>
         )}
         {!listError && !listing && <p className="incidents-empty" role="status">Loading incidents…</p>}
-        {listing && listing.content.length === 0 && (
+        {listing && listing.length === 0 && (
           <p className="incidents-empty">{search ? 'No matching incidents.' : 'No incidents found.'}</p>
         )}
       </div>
 
-      {pageCount > 1 && (
-        <nav className="incidents-pagination" aria-label="Incident pages">
-          <button className="incident-action" type="button" disabled={page === 0}
-            onClick={() => changePage(page - 1)}>Previous</button>
-          <span>Page {page + 1} of {pageCount}</span>
-          <button className="incident-action" type="button" disabled={page + 1 >= pageCount}
-            onClick={() => changePage(page + 1)}>Next</button>
-        </nav>
-      )}
       <IncidentDetailsPreview open={showDetailsPreview} onClose={() => setShowDetailsPreview(false)} />
     </div>
   )
