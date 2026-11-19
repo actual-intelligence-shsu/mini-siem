@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import './AlertsPage.css'
+import '../css/AlertsPage.css'
 const alerts = [
   {
     id: 'ALT-001',
