@@ -1,37 +1,66 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import '../css/IncidentsPage.css'
 
-export default function IncidentsPage() {
+const incidentStatuses = {
+  OPEN: 'Open',
+  INVESTIGATING: 'Investigating',
+  CONTAINED_MONITORED: 'Contained / Monitored',
+  CLOSED: 'Closed',
+} as const
 
-  const [incidentCounts] = useState({
-    open: 0,
-    investigating: 0,
-    closed: 0
-  })
+type IncidentStatus = keyof typeof incidentStatuses
 
-  const [searchTerm, setSearchTerm] = useState('')
+type IncidentSummary = {
+  incidentId: number
+  title: string
+  severity: string
+  status: IncidentStatus
+  ownerUsername: string | null
+  updatedAt: string
+  alertCount: number
+}
 
-  const [statusFilter, setStatusFilter] = useState<
-    'All' | 'Open' | 'Investigating' | 'Closed'
-  >('All')
+type IncidentPage = {
+  content: IncidentSummary[]
+  totalElements: number
+}
 
-  const [incidents] = useState(
-    Array.from({ length: 16 }, () => ({
-      id: `INC-000`,
-      title: 'Title',
-      severity: 'Critical',
-      status: 'Open',
-      owner: 'Owner',
-      amtLinkedAlerts: '0',
-      lastUpdated: 'Last Updated',
-      description: 'sample_description',
-      createdBy: 'Analyst B',
-      createdAt: '2001-01-01',
-      summary: 'sample_summary',
-    }))
-  )
+async function listIncidents(
+  { page, size, status, search }: { page: number; size: number; status?: IncidentStatus; search?: string },
+  signal: AbortSignal,
+): Promise<IncidentPage> {
+  const query = new URLSearchParams({ page: String(page), size: String(size) })
+  if (status) query.set('status', status)
+  if (search) query.set('q', search)
+  const response = await fetch(`/api/v1/incidents?${query}`, { credentials: 'include', signal })
+  if (response.status === 401) throw new Error('Sign in to load incidents.')
+  if (response.status === 403) throw new Error('You do not have access to incidents.')
+  if (!response.ok) throw new Error(`Could not load incidents (HTTP ${response.status}).`)
+  return response.json()
+}
 
-  const [linkedAlerts] = useState([
+const pageSize = 25
+const countedStatuses = ['OPEN', 'INVESTIGATING', 'CLOSED'] as const
+const statuses = Object.keys(incidentStatuses) as IncidentStatus[]
+const statusFilters = ['ALL', ...statuses] as const
+
+function incidentLabel(id: number) {
+  return `INC-${String(id).padStart(3, '0')}`
+}
+
+function IncidentDetailsPreview({ onClose }: { onClose: () => void }) {
+  const selectedIncident = {
+    id: 'INC-000',
+    description: 'sample_description',
+    status: 'Open',
+    owner: 'Owner',
+    createdBy: 'Analyst B',
+    createdAt: '2001-01-01',
+    lastUpdated: 'Last Updated',
+    amtLinkedAlerts: '0',
+    summary: 'sample_summary',
+  }
+  const linkedAlerts = [
     {
       id: 'ALT-0003',
       rule: 'DET-03',
@@ -56,67 +85,221 @@ export default function IncidentsPage() {
       description: 'Failed Login Burst',
       severity: 'Medium'
     }
-  ])
-
-  const [selectedIncident, setSelectedIncident] =
-    useState<(typeof incidents)[number] | null>(null)
-
-  const filteredIncidents = incidents.filter((incident) => {
-    const matchesStatus =
-      statusFilter === 'All' || incident.status === statusFilter
-
-    const matchesSearch =
-      [incident.id, incident.title, incident.owner]
-        .some((value) =>
-          value.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-
-    return matchesStatus && matchesSearch
-  })
-
-  const [investigationNotes, setInvestigationNotes] = useState([
-    {
-      id: 1,
-      incidentId: 'INC-001',
-      author: 'Analyst A',
-      text: 'Reviewing authentication events and checking whether the account activity was authorized.',
-      createdAt: '2001-01-01 01:01:01 UTC'
-    }
-  ])
-
-  const [newNote, setNewNote] = useState('')
+  ]
 
   return (
-    <div className="incidents-page">
+    <div className="incident-modal-layer">
 
-      <h1>Incidents</h1>
+      <button
+        type="button"
+        className="incident-modal-overlay"
+        aria-label="Close incident details"
+        onClick={onClose}
+      />
 
-      <div className="incidents-counters">
+      <div
+        className="incident-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="incident-modal-title"
+      >
 
-        <div className="incident-counter">
-          <span className="incident-number">
-            {incidentCounts.open}
-          </span>
-          <span className="incident-label">Open</span>
+        <div className="incident-modal-header">
+
+          <div className="left-header">
+            <h2 id="incident-modal-title">Incident Details</h2>
+            <h4 id="incident-modal-title">Incident ID: {selectedIncident.id}</h4>
+          </div>
+
+          <h3 id="incident-modal-title">Just because life is plasticㅤ❤︎<br />ㅤㅤㅤdoesn't mean incidents don't happen!</h3>
+
+          <button
+            type="button"
+            onClick={onClose}>
+            X
+          </button>
         </div>
 
-        <div className="incident-counter">
-          <span className="incident-number">
-            {incidentCounts.investigating}
-          </span>
-          <span className="incident-label">Investigating</span>
-        </div>
 
-        <div className="incident-counter">
-          <span className="incident-number">
-            {incidentCounts.closed}
-          </span>
-          <span className="incident-label">Closed</span>
+
+        <div className="middle-section">
+
+          <div className="middle-left-column">
+
+            <div className="description-box">
+              <h1>Description</h1>
+              <h2>{selectedIncident.description}</h2>
+            </div>
+
+            <div className="linked-alerts-section">
+
+              <h3 className="linked-alerts-heading">Linked Alerts</h3>
+
+              <div className="linked-alerts-list">
+                {linkedAlerts.map((alert, index) => (
+
+                  <div className="linked-alert-card" key={`${alert.id}-${index}`}>
+
+                    <div className="linked-alert-info">
+                      <div className="linked-alert-name">
+                        {alert.id} • {alert.rule}
+                      </div>
+
+                      <div className="linked-alert-description">
+                        {alert.description}
+                      </div>
+                    </div>
+
+                    <span className={`linked-alert-severity ${alert.severity.toLowerCase()}`}>
+                      {alert.severity}
+                    </span>
+
+                  </div>
+
+                ))}
+              </div>
+
+            </div>
+
+          </div>
+
+          <div className="middle-right-column">
+
+            <div className="incident-info-row">
+              <span>Status</span>
+              <span>{selectedIncident.status}</span>
+            </div>
+
+            <div className="incident-info-row">
+              <span>Owner</span>
+              <span>{selectedIncident.owner}</span>
+            </div>
+
+            <div className="incident-info-row">
+              <span>Created by</span>
+              <span>{selectedIncident.createdBy}</span>
+            </div>
+
+            <div className="incident-info-row">
+              <span>Created at</span>
+              <span>{selectedIncident.createdAt}</span>
+            </div>
+
+            <div className="incident-info-row">
+              <span>Last Updated</span>
+              <span>{selectedIncident.lastUpdated}</span>
+            </div>
+
+            <div className="incident-info-row">
+              <span>Linked Alerts</span>
+              <span>{selectedIncident.amtLinkedAlerts.length}</span>
+            </div>
+
+            <span className="resolution-summary-heading">Resolution Summary</span>
+
+            <div className='resolution-summary'>
+                {selectedIncident.summary}
+            </div>
+
+          </div>
+
         </div>
 
       </div>
+    </div>
+  )
+}
 
-      {/*!!!!!!!!!!!!!SEARCH BAR!!!!!!!!!!!!!*/}
+export default function IncidentsPage() {
+  const [incidentCounts, setIncidentCounts] = useState<Partial<Record<IncidentStatus, number>>>({})
+  const [countsError, setCountsError] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<IncidentStatus | 'ALL'>('ALL')
+  const [page, setPage] = useState(0)
+  const [revision, setRevision] = useState(0)
+  const [listing, setListing] = useState<IncidentPage | null>(null)
+  const [listError, setListError] = useState('')
+  const [showDetailsPreview, setShowDetailsPreview] = useState(false)
+
+  useEffect(() => {
+    const next = searchTerm.trim()
+    if (next === search) return
+
+    const timeout = window.setTimeout(() => {
+      setListing(null)
+      setListError('')
+      setPage(0)
+      setSearch(next)
+    }, 250)
+    return () => window.clearTimeout(timeout)
+  }, [searchTerm, search])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const status = statusFilter === 'ALL' ? undefined : statusFilter
+
+    void listIncidents({ page, size: pageSize, status, search }, controller.signal).then(result => {
+      if (controller.signal.aborted) return
+      const lastPage = Math.max(0, Math.ceil(result.totalElements / pageSize) - 1)
+      if (page > lastPage) {
+        setPage(lastPage)
+        return
+      }
+      setListing(result)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setListError(error instanceof Error ? error.message : 'Could not load incidents.')
+      }
+    })
+    return () => controller.abort()
+  }, [page, revision, statusFilter, search])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.all(countedStatuses.map(async status => {
+      const result = await listIncidents({ page: 0, size: 1, status }, controller.signal)
+      return [status, result.totalElements] as const
+    })).then(totals => {
+      if (!controller.signal.aborted) {
+        setIncidentCounts(Object.fromEntries(totals))
+        setCountsError('')
+      }
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setCountsError(error instanceof Error ? error.message : 'Could not load incident counts.')
+      }
+    })
+    return () => controller.abort()
+  }, [revision])
+
+  function changePage(next: number) {
+    setListing(null)
+    setListError('')
+    setPage(next)
+  }
+
+  function refreshIncidents() {
+    setListing(null)
+    setListError('')
+    setRevision(current => current + 1)
+  }
+
+  const pageCount = listing ? Math.ceil(listing.totalElements / pageSize) : 0
+
+  return (
+    <div className="incidents-page">
+      <h1>Incidents</h1>
+
+      <div className="incidents-counters">
+        {countedStatuses.map(status => (
+          <div className="incident-counter" key={status}>
+            <span className="incident-number">{incidentCounts[status] ?? '—'}</span>
+            <span className="incident-label">{incidentStatuses[status]}</span>
+          </div>
+        ))}
+      </div>
+      {countsError && <p className="incidents-empty" role="alert">{countsError}</p>}
 
       <div className="incidents-search">
         <input
@@ -124,63 +307,55 @@ export default function IncidentsPage() {
           placeholder="Search incident ID, title, owner..."
           aria-label="Search incidents"
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={event => setSearchTerm(event.target.value)}
         />
       </div>
 
-      {/*!!!!!!!!!!!!!STATUS FILTER!!!!!!!!!!!!!*/}
-
       <div className="incidents-status-filters" role="group" aria-label="Filter incidents by status">
-
-        <span className="status-title">Status:</span>
-
-        {(['All', 'Open', 'Investigating', 'Closed'] as const).map((status) => (
+        <span className="status-title">Status</span>
+        {statusFilters.map(status => (
           <label className="status-option" key={status}>
             <input
               type="radio"
               name="incident-status"
               value={status}
               checked={statusFilter === status}
-              onChange={() => setStatusFilter(status)}
+              onChange={() => {
+                changePage(0)
+                setStatusFilter(status)
+              }}
             />
-            <span>{status}</span>
+            <span>{status === 'ALL' ? 'All' : incidentStatuses[status]}</span>
           </label>
         ))}
-
       </div>
 
-      {/*!!!!!!!!!!!!!INCIDENT TABLE!!!!!!!!!!!!!*/}
-
       <div className="incidents-table-container">
-
-        <table className="incidents-table">
+        <table className="incidents-table" aria-label="Incidents">
           <thead>
             <tr>
-              <th>Incident ID</th>
-              <th>Title</th>
-              <th>Severity</th>
-              <th>Status</th>
-              <th>Owner</th>
-              <th>Linked Alerts</th>
-              <th>Last Updated</th>
-              <th>Details</th>
+              <th scope="col">Incident ID</th>
+              <th scope="col">Title</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Status</th>
+              <th scope="col">Owner</th>
+              <th scope="col">Linked Alerts</th>
+              <th scope="col">Last Updated</th>
+              <th scope="col">Details</th>
             </tr>
           </thead>
-
           <tbody>
-            {filteredIncidents.map((incident) => (
-              <tr key={incident.id}>
-                <td>{incident.id}</td>
+            {listing?.content.map(incident => (
+              <tr key={incident.incidentId}>
+                <td>{incidentLabel(incident.incidentId)}</td>
                 <td>{incident.title}</td>
                 <td>{incident.severity}</td>
-                <td>{incident.status}</td>
-                <td>{incident.owner}</td>
-                <td>{incident.amtLinkedAlerts}</td>
-                <td>{incident.lastUpdated}</td>
+                <td>{incidentStatuses[incident.status]}</td>
+                <td>{incident.ownerUsername ?? 'Unassigned'}</td>
+                <td>{incident.alertCount}</td>
+                <td>{new Date(incident.updatedAt).toLocaleString()}</td>
                 <td>
-                  <button
-                    className="incident-action-button"
-                    onClick={() => setSelectedIncident(incident)}>
+                  <button type="button" className="incident-action-button" onClick={() => setShowDetailsPreview(true)}>
                     View Details
                   </button>
                 </td>
@@ -189,139 +364,28 @@ export default function IncidentsPage() {
           </tbody>
         </table>
 
-        {filteredIncidents.length === 0 && (
-          <p className="incidents-empty">
-            No incidents found.
-          </p>
+        {listError && (
+          <div className="incidents-empty">
+            <p role="alert">{listError}</p>
+            <button className="incident-action" type="button" onClick={refreshIncidents}>Retry</button>
+          </div>
         )}
-
+        {!listError && !listing && <p className="incidents-empty" role="status">Loading incidents…</p>}
+        {listing && listing.content.length === 0 && (
+          <p className="incidents-empty">{search ? 'No matching incidents.' : 'No incidents found.'}</p>
+        )}
       </div>
 
-      {/*!!!!!!!!!!!!!INCIDENT POPOUT!!!!!!!!!!!!!*/}
-
-      {selectedIncident && (
-        <div className="incident-modal-layer">
-
-          <button
-            type="button"
-            className="incident-modal-overlay"
-            aria-label="Close incident details"
-            onClick={() => setSelectedIncident(null)}
-          />
-
-          <div
-            className="incident-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="incident-modal-title"
-          >
-
-            <div className="incident-modal-header">
-
-              <div className="left-header">
-                <h2 id="incident-modal-title">Incident Details</h2>
-                <h4 id="incident-modal-title">Incident ID: {selectedIncident.id}</h4>
-              </div>
-
-              <h3 id="incident-modal-title">Just because life is plasticㅤ❤︎<br />ㅤㅤㅤdoesn't mean incidents don't happen!</h3>
-
-              <button
-                type="button"
-                onClick={() => setSelectedIncident(null)}>
-                X
-              </button>
-            </div>
-
-
-
-            <div className="middle-section">
-
-              <div className="middle-left-column">
-
-                <div className="description-box">
-                  <h1>Description</h1>
-                  <h2>{selectedIncident.description}</h2>
-                </div>
-
-                <div className="linked-alerts-section">
-
-                  <h3 className="linked-alerts-heading">Linked Alerts</h3>
-
-                  <div className="linked-alerts-list">
-                    {linkedAlerts.map((alert) => (
-
-                      <div className="linked-alert-card" key={alert.id}>
-
-                        <div className="linked-alert-info">
-                          <div className="linked-alert-name">
-                            {alert.id} • {alert.rule}
-                          </div>
-
-                          <div className="linked-alert-description">
-                            {alert.description}
-                          </div>
-                        </div>
-
-                        <span className={`linked-alert-severity ${alert.severity.toLowerCase()}`}>
-                          {alert.severity}
-                        </span>
-
-                      </div>
-
-                    ))}
-                  </div>
-
-                </div>
-
-              </div>
-
-              <div className="middle-right-column">
-
-                <div className="incident-info-row">
-                  <span>Status</span>
-                  <span>{selectedIncident.status}</span>
-                </div>
-
-                <div className="incident-info-row">
-                  <span>Owner</span>
-                  <span>{selectedIncident.owner}</span>
-                </div>
-
-                <div className="incident-info-row">
-                  <span>Created by</span>
-                  <span>{selectedIncident.createdBy}</span>
-                </div>
-
-                <div className="incident-info-row">
-                  <span>Created at</span>
-                  <span>{selectedIncident.createdAt}</span>
-                </div>
-
-                <div className="incident-info-row">
-                  <span>Last Updated</span>
-                  <span>{selectedIncident.lastUpdated}</span>
-                </div>
-
-                <div className="incident-info-row">
-                  <span>Linked Alerts</span>
-                  <span>{selectedIncident.amtLinkedAlerts.length}</span>
-                </div>
-
-                <span className="resolution-summary-heading">Resolution Summary</span>
-
-                <div className='resolution-summary'>
-                    {selectedIncident.summary}
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-        </div>
+      {pageCount > 1 && (
+        <nav className="incidents-pagination" aria-label="Incident pages">
+          <button className="incident-action" type="button" disabled={page === 0}
+            onClick={() => changePage(page - 1)}>Previous</button>
+          <span>Page {page + 1} of {pageCount}</span>
+          <button className="incident-action" type="button" disabled={page + 1 >= pageCount}
+            onClick={() => changePage(page + 1)}>Next</button>
+        </nav>
       )}
-
-
+      {showDetailsPreview && <IncidentDetailsPreview onClose={() => setShowDetailsPreview(false)} />}
     </div>
   )
 }

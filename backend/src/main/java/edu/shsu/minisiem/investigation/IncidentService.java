@@ -43,14 +43,21 @@ public class IncidentService {
     private record AlertColumns(long alertId, String ruleId, String severity,
                                 String status, String entityKey, String reason) { }
 
+    private static final String FROM_WITH_OWNER = """
+              FROM incident i LEFT JOIN app_user u ON u.user_id=i.owner_id
+            """;
     private static final String SELECT = """
             SELECT i.*, u.username AS owner_username,
                    (SELECT count(*) FROM incident_alert ia WHERE ia.incident_id=i.incident_id) AS alert_count
-              FROM incident i LEFT JOIN app_user u ON u.user_id=i.owner_id
-            """;
+            """ + FROM_WITH_OWNER;
 
     @Transactional(readOnly = true)
     public Page list(int page, int size, String status, String severity, Long ownerId) {
+        return list(page, size, status, severity, ownerId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page list(int page, int size, String status, String severity, Long ownerId, String q) {
         if (page < 0 || page > 100_000 || size < 1 || size > 100) bad("Page must be >= 0 and size must be 1-100");
         if (status != null && !status.isBlank()) choice(status, STATUSES, "status");
         if (severity != null && !severity.isBlank()) choice(severity, SEVERITIES, "severity");
@@ -60,7 +67,16 @@ public class IncidentService {
         if (status != null && !status.isBlank()) { where.append(" AND i.status=?"); args.add(status); }
         if (severity != null && !severity.isBlank()) { where.append(" AND i.severity=?"); args.add(severity); }
         if (ownerId != null) { where.append(" AND i.owner_id=?"); args.add(ownerId); }
-        Long total = jdbc.queryForObject("SELECT count(*) FROM incident i" + where,
+        if (q != null && !q.isBlank()) {
+            String contains = "%" + q.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+            where.append("""
+                     AND (('INC-' || lpad(i.incident_id::text, greatest(3, length(i.incident_id::text)), '0')) ILIKE ? ESCAPE '!'
+                          OR i.title ILIKE ? ESCAPE '!'
+                          OR coalesce(u.username, 'Unassigned') ILIKE ? ESCAPE '!')
+                    """);
+            args.addAll(List.of(contains, contains, contains));
+        }
+        Long total = jdbc.queryForObject("SELECT count(*) " + FROM_WITH_OWNER + where,
                 Long.class, args.toArray());
         args.add(size);
         args.add((long) page * size);

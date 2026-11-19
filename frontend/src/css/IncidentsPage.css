@@ -235,6 +235,33 @@
     font-size: 18px;
 }
 
+.incident-action {
+  padding: 0.25rem 0.65rem;
+  border: 1px solid #E0218A;
+  border-radius: 999px;
+  background: #FFECF6;
+  color: #821049;
+  font: inherit;
+  -webkit-text-stroke: 0;
+  cursor: pointer;
+}
+
+.incident-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.incidents-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.6rem;
+  padding-top: 0.65rem;
+  color: #821049;
+  font-family: 'Passion One', sans-serif;
+}
+
 .incident-action-button {
     background: #FFABDA;
     color: #E0218A;
@@ -606,3 +633,4 @@
     border: 2px solid #E0218A;
     border-radius: 8px;
     background-clip: padding-box;
+}
