@@ -310,12 +310,86 @@ export default function IncidentsPage() {
                 <span className="resolution-summary-heading">Resolution Summary</span>
 
                 <div className='resolution-summary'>
-                    {selectedIncident.summary}
+                  {selectedIncident.summary}
                 </div>
 
               </div>
 
             </div>
+
+
+            {/*!!!!!!!!!!!!!INVESTIGATION NOTES!!!!!!!!!!!!!*/}
+
+            <div className="investigation-notes-section">
+
+              <h2 className="investigation-notes-heading">
+                Investigation Notes
+              </h2>
+
+              <div className="investigation-notes-box">
+
+                <div className="investigation-notes-list">
+                  {investigationNotes
+                    .filter((note) => note.incidentId === selectedIncident.id)
+                    .map((note) => (
+                      <div className="investigation-note" key={note.id}>
+
+                        <div className="investigation-note-text">
+                          <span className="investigation-note-author">
+                            {note.author}:
+                          </span>
+                          {' '}{note.text}
+                        </div>
+
+                        <span className="investigation-note-date">
+                          {note.createdAt}
+                        </span>
+
+                      </div>
+                    ))}
+                </div>
+
+                <form
+                  className="investigation-note-form"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+
+                    if (!newNote.trim()) return
+
+                    setInvestigationNotes((previousNotes) => [
+                      ...previousNotes,
+                      {
+                        id: Date.now(),
+                        incidentId: selectedIncident.id,
+                        author: 'Analyst A',
+                        text: newNote.trim(),
+                        createdAt: new Date().toISOString()
+                          .replace('T', ' ').slice(0, 19) + ' UTC'
+                      }
+                    ])
+
+                    setNewNote('')
+                  }}
+                >
+                  <label htmlFor="new-investigation-note">
+                    Add Investigation Note
+                  </label>
+
+                  <input
+                    id="new-investigation-note"
+                    type="text"
+                    placeholder="Enter investigation findings..."
+                    value={newNote}
+                    onChange={(e) => setNewNote(e.target.value)}
+                  />
+
+                  <button type="submit">Add Note</button>
+                </form>
+
+              </div>
+
+            </div>
+
 
           </div>
         </div>
