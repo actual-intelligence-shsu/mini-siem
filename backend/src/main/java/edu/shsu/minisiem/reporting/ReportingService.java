@@ -13,6 +13,8 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Read-only dashboard queries and small CSV reports. No separate analytics database needed. */
@@ -28,12 +30,13 @@ public class ReportingService {
     public record Range(String period, OffsetDateTime from, OffsetDateTime to, int bucketMinutes) { }
     public record RecentAlert(long alertId, String ruleId, String severity, String status,
                               String entityKey, String reason, OffsetDateTime createdAt) { }
-    public record TrendPoint(OffsetDateTime start, long events, long alerts) { }
+    public record TrendPoint(OffsetDateTime start, long events, long alerts, long incidents) { }
     public record Summary(String period, OffsetDateTime from, OffsetDateTime to,
                           OffsetDateTime lastRefreshedAt, long eventCount, long alertCount,
                           long incidentCount, Map<String, Long> openAlertsBySeverity,
                           Map<String, Long> alertsBySeverity, Map<String, Long> alertsByStatus,
                           Map<String, Long> incidentsByStatus, Map<String, Long> eventsByCategory,
+                          Map<String, Long> alertsByCategory, Map<String, Long> incidentsByCategory,
                           Map<String, Long> alertsByRule, List<RecentAlert> recentHighAlerts,
                           List<TrendPoint> trend) { }
 
@@ -62,6 +65,7 @@ public class ReportingService {
         };
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Summary summary(Range range) {
         OffsetDateTime refreshed = OffsetDateTime.now(ZoneOffset.UTC);
         // Unknown-time logs still count by received_at for reporting ONLY. Event search
@@ -75,7 +79,9 @@ public class ReportingService {
         Map<String, Long> severity = choices("LOW", "MEDIUM", "HIGH", "CRITICAL");
         Map<String, Long> alertStatus = choices("NEW", "IN_REVIEW", "ESCALATED", "RESOLVED", "DISMISSED");
         Map<String, Long> incidentStatus = choices("OPEN", "INVESTIGATING", "CONTAINED_MONITORED", "CLOSED");
-        Map<String, Long> categories = new LinkedHashMap<>();
+        Map<String, Long> eventCategories = new LinkedHashMap<>();
+        Map<String, Long> alertCategories = new LinkedHashMap<>();
+        Map<String, Long> incidentCategories = new LinkedHashMap<>();
         Map<String, Long> rules = new LinkedHashMap<>();
         grouped("SELECT severity AS label, count(*) AS total FROM alert WHERE created_at >= ? AND created_at < ? GROUP BY severity",
                 range, severity);
@@ -86,7 +92,30 @@ public class ReportingService {
         grouped("SELECT status AS label, count(*) AS total FROM incident WHERE created_at >= ? AND created_at < ? GROUP BY status",
                 range, incidentStatus);
         grouped("SELECT category AS label, count(*) AS total FROM event WHERE " + eventTime
-                + " >= ? AND " + eventTime + " < ? GROUP BY category ORDER BY category", range, categories);
+                + " >= ? AND " + eventTime + " < ? GROUP BY category ORDER BY category", range, eventCategories);
+        // Each record counts once per evidence category, even if it has several matching events.
+        // Records with no remaining evidence are still represented after retention removes their links.
+        grouped("""
+                SELECT COALESCE(e.category, 'UNCATEGORIZED') AS label, count(DISTINCT a.alert_id) AS total
+                  FROM alert a
+                  LEFT JOIN alert_event ae ON ae.alert_id = a.alert_id
+                  LEFT JOIN event e ON e.event_id = ae.event_id
+                 WHERE a.created_at >= ? AND a.created_at < ?
+                 GROUP BY label ORDER BY label
+                """, range, alertCategories);
+        grouped("""
+                SELECT COALESCE(evidence.category, 'UNCATEGORIZED') AS label, count(*) AS total
+                  FROM incident i
+                  LEFT JOIN LATERAL (
+                      SELECT DISTINCT e.category
+                        FROM incident_alert ia
+                        JOIN alert_event ae ON ae.alert_id = ia.alert_id
+                        JOIN event e ON e.event_id = ae.event_id
+                       WHERE ia.incident_id = i.incident_id
+                  ) evidence ON true
+                 WHERE i.created_at >= ? AND i.created_at < ?
+                 GROUP BY label ORDER BY label
+                """, range, incidentCategories);
         grouped("SELECT rule_id AS label, count(*) AS total FROM alert WHERE created_at >= ? AND created_at < ? "
                 + "GROUP BY rule_id ORDER BY rule_id", range, rules);
 
@@ -102,10 +131,11 @@ public class ReportingService {
 
         return new Summary(range.period(), range.from(), range.to(), refreshed,
                 events, alerts, incidents, openSeverity, severity, alertStatus, incidentStatus,
-                categories, rules, recent, trend(range));
+                eventCategories, alertCategories, incidentCategories, rules, recent, trend(range));
     }
 
     /** Same filtered records as the dashboard, in an ordinary Excel-readable file. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public String csv(String type, Range range) {
         return switch (type) {
             case "summary" -> summaryCsv(summary(range));
@@ -152,7 +182,7 @@ public class ReportingService {
         long end = range.to().toEpochSecond();
         // Zero-fill buckets so graphs don't suddenly vanish on quiet days.
         Map<Long, long[]> buckets = new LinkedHashMap<>();
-        for (long at = start; at < end; at += seconds) buckets.put(at, new long[2]);
+        for (long at = start; at < end; at += seconds) buckets.put(at, new long[3]);
         String interval = switch (range.bucketMinutes()) {
             case 5 -> "5 minutes";
             case 60 -> "1 hour";
@@ -162,10 +192,11 @@ public class ReportingService {
         String bin = "date_bin(INTERVAL '" + interval + "', %s, TIMESTAMPTZ '1970-01-01 00:00:00+00')";
         fillTrend("event", "COALESCE(occurred_at, received_at)", bin, range, buckets, 0);
         fillTrend("alert", "created_at", bin, range, buckets, 1);
+        fillTrend("incident", "created_at", bin, range, buckets, 2);
         List<TrendPoint> result = new ArrayList<>();
         for (var bucket : buckets.entrySet()) {
             result.add(new TrendPoint(OffsetDateTime.ofInstant(Instant.ofEpochSecond(bucket.getKey()),
-                    ZoneOffset.UTC), bucket.getValue()[0], bucket.getValue()[1]));
+                    ZoneOffset.UTC), bucket.getValue()[0], bucket.getValue()[1], bucket.getValue()[2]));
         }
         return result;
     }
@@ -194,10 +225,13 @@ public class ReportingService {
         section(out, "alerts_by_status", summary.alertsByStatus());
         section(out, "incidents_by_status", summary.incidentsByStatus());
         section(out, "events_by_category", summary.eventsByCategory());
+        section(out, "alerts_by_category", summary.alertsByCategory());
+        section(out, "incidents_by_category", summary.incidentsByCategory());
         section(out, "alerts_by_rule", summary.alertsByRule());
         for (TrendPoint point : summary.trend()) {
             csvRow(out, "trend_events", point.start().toString(), Long.toString(point.events()));
             csvRow(out, "trend_alerts", point.start().toString(), Long.toString(point.alerts()));
+            csvRow(out, "trend_incidents", point.start().toString(), Long.toString(point.incidents()));
         }
         return out.toString();
     }
