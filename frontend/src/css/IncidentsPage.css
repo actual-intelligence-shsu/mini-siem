@@ -277,7 +277,7 @@
 .incident-modal {
     position: relative;
     width: 63vh;
-    height: 70vh;
+    height: 80vh;
     overflow-y: auto;
 
     background: #FABADA;
@@ -549,6 +549,7 @@
     font-family: 'Passion One', sans-serif;
     font-size: 16px;
     text-align: left;
+    width: 90%;
 }
 
 .resolution-summary-heading {
@@ -606,3 +607,139 @@
     border: 2px solid #E0218A;
     border-radius: 8px;
     background-clip: padding-box;
+}
+
+
+/*!!!!!!!!!!!!!INVESTIGATION NOTES!!!!!!!!!!!!!*/
+
+
+.investigation-notes-section {
+  margin: 0px 15px;
+  height: 10%;;
+}
+
+.investigation-notes-heading {
+  display: flex;
+  align-items: center;
+
+  font-family: 'Pacifico', cursive;
+  font-size: 32px;
+  font-weight: 400;
+  color: #E0218A;
+
+  -webkit-text-stroke: 3px #FFECF6;
+  paint-order: stroke fill;
+  filter: drop-shadow(2px 3px 2px rgba(100, 20, 60, 0.6));
+
+  margin: 0 0 10px;
+  margin-top: -3%;
+}
+
+
+.investigation-notes-box {
+  background-color: #F768A0;
+  border: 2px solid #E0218A;
+  border-radius: 20px;
+  padding: 12px 15px;
+}
+
+/* Scrollable notes */
+.investigation-notes-list {
+  max-height: 110px;
+  min-height: 80px;
+  overflow-y: auto;
+  padding: 8px 10px;
+}
+
+.investigation-note {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+
+.investigation-note-text {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Passion One', sans-serif;
+  font-size: 21px;
+  color: #FFECF6;
+  overflow-wrap: anywhere;
+}
+
+.investigation-note-author {
+  color: #7DD3EA;
+
+}
+
+.investigation-note-date {
+  flex-shrink: 0;
+  max-width: 110px;
+  font-family: 'Passion One', sans-serif;
+  font-size: 14px;
+  color: #FFECF6;
+  text-align: right;
+}
+
+/* Add note form */
+
+.investigation-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.investigation-note-form label {
+  font-family: 'Passion One', sans-serif;
+  font-size: 18px;
+  text-align: LEFT;
+  color: white;
+}
+
+.investigation-note-form input {
+  width: 100%;
+  height: 50px;
+  box-sizing: border-box;
+  border: 2px solid #E0218A;
+  border-radius: 18px;
+  background-color: #FFECF6;
+
+  padding: 0 15px;
+  color: #97135B;
+  font-family: 'Pacifico', cursive;
+  font-size: 16px;
+}
+
+.investigation-note-form input::placeholder {
+  color: #F18DBC;
+}
+
+.investigation-note-form button {
+  align-self: flex-end;
+  border: none;
+  border-radius: 15px;
+  padding: 6px 14px;
+  background-color: #E0218A;
+  color: white;
+  font-family: 'Passion One', sans-serif;
+  cursor: pointer;
+}
+
+.investigation-notes-list::-webkit-scrollbar {
+    width: 10px;
+}
+
+.investigation-notes-list::-webkit-scrollbar-track {
+    background: #FFECF6;
+    border: 1px solid #E0218A;
+    border-radius: 8px;
+}
+
+.investigation-notes-list::-webkit-scrollbar-thumb {
+    background: #F18DBC;
+    border: 2px solid #E0218A;
+    border-radius: 8px;
+    background-clip: padding-box;
+}
