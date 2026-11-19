@@ -271,30 +271,23 @@
 /*!!!!!!!!!!!!!INCIDENT POPOUT!!!!!!!!!!!!!*/
 
 
-.incident-modal-layer {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+html:has(.incident-modal[open]),
+body:has(.incident-modal[open]) {
+    overflow: hidden;
 }
 
-.incident-modal-overlay {
-    position: absolute;
-    inset: 0;
+.incident-modal::backdrop {
     background: rgba(60, 0, 35, 0.45);
-    border: none;
-    cursor: default;
 }
 
 .incident-modal {
-    position: relative;
-    width: 35%;
+    box-sizing: border-box;
+    width: min(42rem, calc(100% - 2rem));
     height: 85%;
-    overflow-y: auto;
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
 
     background: #FABADA;
     border: 3px solid #E0218A;
@@ -305,7 +298,9 @@
 
 .incident-modal-header {
     display: flex;
-    grid-template-columns: auto auto auto;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
 
     padding: 10px 20px;
     background: #FABADA;
@@ -321,7 +316,6 @@
     paint-order: stroke fill;
     filter: drop-shadow(3px 3px 2px rgba(100, 20, 60, 0.75));
     text-align: left;
-    white-space: nowrap;
 }
 
 .incident-modal-header h3 {
@@ -334,8 +328,7 @@
     filter: drop-shadow(1px 2px 1px rgba(100, 20, 60, 0.75));
     text-align: left;
     margin: 0;
-    padding: 1% 0 0 7%;
-    white-space: nowrap;
+    padding-top: 1%;
 }
 
 .incident-modal-header h4 {
@@ -356,8 +349,7 @@
 }
 
 .incident-modal-header button {
-    grid-column: 3;
-    grid-row: 1;
+    flex-shrink: 0;
     background: #FFECF6;
     border-color: #E0218A;
     border: 2px solid;
@@ -367,7 +359,6 @@
     font-weight: bolder;
     cursor: pointer;
     margin: 0;
-    margin-left: 3%;
     width: 42px;
     height: 42px;
     object-fit: contain;
@@ -480,6 +471,7 @@
 .linked-alert-info {
     min-width: 0;
     flex: 1;
+    overflow-wrap: anywhere;
 }
 
 .linked-alert-name {
@@ -526,6 +518,10 @@
     paint-order: stroke fill;
 }
 
+.linked-alert-severity.low {
+    background-color: #821049;
+}
+
 .linked-alerts-list::-webkit-scrollbar {
     width: 10px;
 }
@@ -566,6 +562,7 @@
     font-size: 16px;
     text-align: left;
     width: 90%;
+    overflow-wrap: anywhere;
 }
 
 .resolution-summary-heading {
@@ -741,6 +738,17 @@
   color: white;
   font-family: 'Passion One', sans-serif;
   cursor: pointer;
+}
+
+.investigation-note-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.incident-note-error {
+  margin: 0;
+  color: #51102f;
+  font-family: 'Passion One', sans-serif;
 }
 
 .investigation-notes-list::-webkit-scrollbar {
