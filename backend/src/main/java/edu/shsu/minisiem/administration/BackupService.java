@@ -2,21 +2,29 @@ package edu.shsu.minisiem.administration;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.nio.file.LinkOption;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import edu.shsu.minisiem.administration.service.AuditService;
 import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.JdbcTemplate;
 import java.nio.file.Files;
 import org.springframework.beans.factory.annotation.Value;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 @Service 
 
 
 
 public class BackupService {
+    private static final String SAFE_LABEL = "[A-Za-z0-9][A-Za-z0-9_-]{0,39}";
+    private static final Pattern BACKUP_FILENAME =
+            Pattern.compile("mini-siem-[0-9]{8}T[0-9]{6}Z(?:-" + SAFE_LABEL + ")?\\.dump");
  private final AuditService auditService;
 private final JdbcTemplate jdbc;
 private final String bashExecutable;
@@ -28,7 +36,43 @@ public BackupService(AuditService auditService, JdbcTemplate jdbc,
         //So, I set an environment variable to point to my local bash location. I ran out of braincells before thinking up a different solution
 }
 public record BackupResult(long jobId, String status, String fileId, String checksum) {}
-    public BackupResult backup(long userId, String username){
+    public record StoredBackup(String filename) {}
+
+    public List<StoredBackup> listBackups() {
+        Path directory = repositoryRoot().resolve("backups");
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalStateException("Backup storage is not a directory");
+        }
+
+        try (var entries = Files.list(directory)) {
+            return entries
+                    .filter(path -> BACKUP_FILENAME.matcher(path.getFileName().toString()).matches())
+                    .filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
+                            && Files.isRegularFile(path.resolveSibling(path.getFileName() + ".sha256"),
+                                    LinkOption.NOFOLLOW_LINKS))
+                    .map(path -> path.getFileName().toString())
+                    .sorted(Comparator.reverseOrder())
+                    .map(StoredBackup::new)
+                    .toList();
+        } catch (IOException error) {
+            throw new IllegalStateException("Could not list stored backups", error);
+        }
+    }
+
+    private static Path repositoryRoot() {
+        return Path.of("..").toAbsolutePath().normalize();
+    }
+
+    public BackupResult backup(long userId, String username) {
+        return backup(userId, username, null);
+    }
+
+    public BackupResult backup(long userId, String username, String name) {
+        String label = name == null ? "" : name.strip().replaceAll(" +", "-");
+        if (!label.isEmpty() && !label.matches(SAFE_LABEL)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid backup name");
+        }
         // Implement backup logic here
         Long jobId = jdbc.queryForObject("""
             INSERT INTO backup_job (actor_user_id, operation, status) VALUES (?, 'BACKUP', 'RUNNING') 
@@ -37,9 +81,12 @@ public record BackupResult(long jobId, String status, String fileId, String chec
         String fileId;
         String checkSum;
         try{
-        Path repoRoot = Path.of("..").toAbsolutePath().normalize();
+        Path repoRoot = repositoryRoot();
         
-        ProcessBuilder processBuilder = new ProcessBuilder(resolveBash(bashExecutable, System.getProperty("os.name"), System.getenv()), "scripts/db-backup.sh");
+        List<String> command = new ArrayList<>(List.of(
+                resolveBash(bashExecutable, System.getProperty("os.name"), System.getenv()), "scripts/db-backup.sh"));
+        if (!label.isEmpty()) command.add(label);
+        ProcessBuilder processBuilder = new ProcessBuilder(command);
         processBuilder.directory(repoRoot.toFile());
         processBuilder.redirectErrorStream(true);
 
