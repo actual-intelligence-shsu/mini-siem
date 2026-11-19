@@ -190,7 +190,9 @@
 
 .table-bound{
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
 }
 .table-bound h2 {
   font-family: 'Passion One', sans-serif;
@@ -206,34 +208,50 @@
 /*###### table format ######*/
 
 .event-table-container {
-  
+  box-sizing: border-box;
   width: 100%;
-  overflow: auto;
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  max-height: 725px;
+  overflow: hidden;
   margin-top: 15px;
   border-radius: 15px;
   border: 2px solid #E0218A;
 }
 
 .event-table {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  min-width: 850px;
-  border-collapse: collapse;
-  table-layout: fixed;
+  max-height: clamp(16rem, calc(100dvh - 12rem), 725px);
   font-family: 'Passion One', sans-serif;
   color: #C71572;
-  
+}
+
+.event-table thead,
+.event-table tbody {
+  display: block;
+  scrollbar-gutter: stable;
+}
+
+.event-table thead {
+  flex-shrink: 0;
+  overflow: hidden;
+  background-color: #E0218A;
+}
+
+.event-table tbody {
+  min-height: 0;
+  overflow: auto;
+}
+
+.event-table tr {
+  display: table;
+  width: 100%;
+  min-width: 850px;
+  table-layout: fixed;
+  border-collapse: collapse;
 }
 
 .event-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   font-family: 'Pacifico', cursive;
-  background-color: #E0218A;
   color: #E0218A;
   font-size: 26px;
   text-align: left;
@@ -249,16 +267,33 @@
   font-size: 17px;
   padding: 10px 15px;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
-.event-table tr {
+.event-table tbody tr {
   border-bottom: 2px solid #E0218A;
   -webkit-text-stroke: 2px #FFECF6;
   color: #E0218A;
   paint-order: stroke fill;
 }
-.event-table tr:nth-child(odd) {
+.event-table tbody tr:nth-child(odd) {
   background-color: #FABADA52;
+}
+
+.event-table-footer td {
+  text-align: center;
+  -webkit-text-stroke: 0;
+}
+
+.event-table-footer button {
+  margin-inline: 0.4rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #E0218A;
+  border-radius: 999px;
+  background: #FFECF6;
+  color: #97135B;
+  font: inherit;
+  cursor: pointer;
 }
 
 .event-empty {
