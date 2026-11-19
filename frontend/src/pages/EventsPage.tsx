@@ -73,13 +73,6 @@ export default function EventsPage() {
   const [options, setOptions] = useState<EventFilterOptions | null>(null)
   const [optionsError, setOptionsError] = useState('')
   const [optionsRetry, setOptionsRetry] = useState(0)
-  const [detailRequest, setDetailRequest] = useState<{ eventId: number } | null>(null)
-
-  useEffect(() => {
-    if (!detailRequest) return
-    const timeout = window.setTimeout(() => setDetailRequest(null), 2500)
-    return () => window.clearTimeout(timeout)
-  }, [detailRequest])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -206,13 +199,7 @@ export default function EventsPage() {
               <td>{event.accountKey ?? '—'}</td>
               <td>{event.host ?? '—'}</td>
               <td>{event.sourceIp ?? '—'}</td>
-              <td>
-                <button type="button" className="event-details-button"
-                  aria-label={`View details for event ${event.eventId}`}
-                  onClick={() => setDetailRequest({ eventId: event.eventId })}>
-                  View Details
-                </button>
-              </td>
+              <td>—</td>
             </tr>
           ))}
           {(loading || error || hasMore || result?.content.length === 0) && (
@@ -240,9 +227,6 @@ export default function EventsPage() {
         </tbody>
       </table>
       </div>
-      </div>
-      <div className="event-detail-status" role="status">
-        {detailRequest && <span key={detailRequest.eventId}>Detail Popout called</span>}
       </div>
     </section>
     )
