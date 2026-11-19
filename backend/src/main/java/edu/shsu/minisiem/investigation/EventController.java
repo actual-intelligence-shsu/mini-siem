@@ -43,6 +43,11 @@ public class EventController {
                 domain, timeQuality, severity, alertId, q));
     }
 
+    @GetMapping("/filter-options")
+    public EventQueryService.FilterOptions filterOptions() {
+        return events.filterOptions();
+    }
+
     @GetMapping("/{id}")
     public EventQueryService.EventDetail detail(@PathVariable long id) {
         return events.detail(id);

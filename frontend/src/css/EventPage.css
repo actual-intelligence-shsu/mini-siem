@@ -141,6 +141,23 @@
   cursor: pointer;
 }
 
+.event-filter-error {
+  margin-top: 0.75rem;
+  color: #631034;
+  font: 400 17px 'Passion One', sans-serif;
+}
+
+.event-filter-error button {
+  margin-top: 0.3rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #E0218A;
+  border-radius: 999px;
+  background: #FFECF6;
+  color: #97135B;
+  font: inherit;
+  cursor: pointer;
+}
+
 .event-dropdown {
   display: inline-flex;
   align-items: center;
@@ -278,6 +295,41 @@
 }
 .event-table tbody tr:nth-child(odd) {
   background-color: #FABADA52;
+}
+
+.event-details-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #C71572;
+  font: 400 18px 'Passion One', sans-serif;
+  text-decoration: underline;
+  -webkit-text-stroke: 0;
+  cursor: pointer;
+}
+
+.event-details-button:hover {
+  color: #97135B;
+}
+
+.event-detail-status {
+  position: fixed;
+  z-index: 10;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.event-detail-status span {
+  display: block;
+  padding: 0.6rem 1.1rem;
+  border: 2px solid #E0218A;
+  border-radius: 12px;
+  background: #FFECF6;
+  color: #97135B;
+  font: 400 22px 'Passion One', sans-serif;
+  box-shadow: 0 3px 8px rgba(75, 15, 45, 0.25);
 }
 
 .event-table-footer td {
