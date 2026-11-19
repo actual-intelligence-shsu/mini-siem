@@ -251,17 +251,6 @@
   cursor: default;
 }
 
-.incidents-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.6rem;
-  padding-top: 0.65rem;
-  color: #821049;
-  font-family: 'Passion One', sans-serif;
-}
-
 .incident-action-button {
     background: #FFABDA;
     color: #E0218A;
@@ -303,8 +292,8 @@
 
 .incident-modal {
     position: relative;
-    width: 63vh;
-    height: 80vh;
+    width: 35%;
+    height: 85%;
     overflow-y: auto;
 
     background: #FABADA;
