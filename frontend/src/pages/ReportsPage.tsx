@@ -1,5 +1,6 @@
 import '../css/ReportsPage.css'
-import { useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
 import dateIcon from '../assets/date.svg'
@@ -15,60 +16,168 @@ import PieIcon from '../assets/PieIcon.svg'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
 import GraphIcon from '../assets/GraphIcon.svg'
 
+const severities = [
+  { key: 'CRITICAL', name: 'Critical', color: '#E0218A' },
+  { key: 'HIGH', name: 'High', color: '#F7B8DC' },
+  { key: 'MEDIUM', name: 'Medium', color: '#7DD3EA' },
+  { key: 'LOW', name: 'Low', color: '#FFE48B' },
+] as const
+
+type ReportSummary = {
+  eventCount: number
+  alertCount: number
+  incidentCount: number
+  alertsBySeverity: Partial<Record<typeof severities[number]['key'], number>>
+  eventsByCategory: Record<string, number>
+  alertsByCategory: Record<string, number>
+  incidentsByCategory: Record<string, number>
+  trend: { start: string; events: number; alerts: number; incidents: number }[]
+}
+
+type ReportResult = { query: string; summary: ReportSummary; error?: never }
+  | { query: string; error: string; summary?: never }
+
+const dayMs = 24 * 60 * 60 * 1000
+const dayLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const hourLabel = new Intl.DateTimeFormat(undefined, {
+  month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
+})
+const compactCount = new Intl.NumberFormat(undefined, { notation: 'compact' })
+
+function dateKey(date: Date) {
+  return [
+    String(date.getFullYear()).padStart(4, '0'),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-')
+}
+
+function readDate(value: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime()) || dateKey(date) !== value ? null : date
+}
+
+function defaultDates() {
+  const today = new Date()
+  return {
+    from: new Date(today.getTime() - 6 * dayMs).toISOString().slice(0, 10),
+    to: today.toISOString().slice(0, 10),
+  }
+}
+
+function reportQuery(start: Date, end: Date) {
+  const from = new Date(`${dateKey(start)}T00:00:00Z`)
+  const to = new Date(`${dateKey(end)}T00:00:00Z`)
+  to.setUTCDate(to.getUTCDate() + 1)
+  const length = to.getTime() - from.getTime()
+  if (length <= 0 || length > 366 * dayMs) return null
+  return new URLSearchParams({ from: from.toISOString(), to: to.toISOString() }).toString()
+}
+
+async function requestReport(path: string, action: string, signal?: AbortSignal) {
+  const response = await fetch(`/api/v1/reports/${path}`, { credentials: 'include', signal })
+  if (response.status === 401) throw new Error(`Sign in to ${action} the report.`)
+  if (response.status === 403) throw new Error('You do not have access to reports.')
+  if (response.status === 429) throw new Error('Too many requests. Wait a moment and try again.')
+  if (!response.ok) throw new Error(`Could not ${action} report (HTTP ${response.status}).`)
+  return response
+}
+
+function categoryLabel(category: string) {
+  if (['IAM', 'MFA', 'DNS'].includes(category)) return category
+  return category.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, letter => letter.toUpperCase())
+}
+
+function categoryRows(report: ReportSummary) {
+  const breakdowns = [report.eventsByCategory, report.alertsByCategory, report.incidentsByCategory]
+  const categories = new Set(breakdowns.flatMap(counts => Object.keys(counts)))
+  return [...categories].sort().map(category => ({
+    category,
+    events: report.eventsByCategory[category] ?? 0,
+    alerts: report.alertsByCategory[category] ?? 0,
+    incidents: report.incidentsByCategory[category] ?? 0,
+  }))
+}
+
 export default function ReportsPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [defaults] = useState(defaultDates)
+  const [result, setResult] = useState<ReportResult | null>(null)
+  const [retry, setRetry] = useState(0)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
 
-  const [activityData] = useState([
-    { day: 'Mon', events: 30000, incidents: 1000, alerts: 11000 },
-    { day: 'Tue', events: 35000, incidents: 3000, alerts: 18000 },
-    { day: 'Wed', events: 25000, incidents: 0, alerts: 8000 },
-    { day: 'Thu', events: 43000, incidents: 5000, alerts: 25000 },
-    { day: 'Fri', events: 43000, incidents: 6000, alerts: 19000 },
-    { day: 'Sat', events: 18000, incidents: 1000, alerts: 9000 },
-    { day: 'Sun', events: 35000, incidents: 4000, alerts: 18000 }
-  ])
+  const startDate = readDate(searchParams.get('from') ?? defaults.from)
+  const endDate = readDate(searchParams.get('to') ?? defaults.to)
+  const query = startDate && endDate ? reportQuery(startDate, endDate) : null
+  const current = result?.query === query ? result : null
+  const report = current?.summary
+  const loadError = current?.error
+  const loading = query !== null && current === null
+  const trend = report?.trend ?? []
+  const hourly = trend.length > 1 && Date.parse(trend[1].start) - Date.parse(trend[0].start) < dayMs
+  const trendLabel = hourly ? hourLabel : dayLabel
+  const categoryCounts = report ? categoryRows(report) : []
+  const severityData = severities.map(item => ({ ...item, value: report?.alertsBySeverity[item.key] ?? 0 }))
+  const totalSeverity = report?.alertCount ?? 0
 
-  const [severityCounts] = useState({
-    critical: 138,
-    high: 310,
-    medium: 758,
-    low: 517
-  })
+  useEffect(() => {
+    if (!query) return
+    const controller = new AbortController()
 
-  const severityData = [
-    { name: 'Critical', value: severityCounts.critical, color: '#E0218A' },
-    { name: 'High', value: severityCounts.high, color: '#F7B8DC' },
-    { name: 'Medium', value: severityCounts.medium, color: '#7DD3EA' },
-    { name: 'Low', value: severityCounts.low, color: '#FFE48B' }
-  ]
+    async function loadReport(query: string) {
+      try {
+        const response = await requestReport(`summary?${query}`, 'load', controller.signal)
+        const summary: ReportSummary = await response.json()
+        if (!summary.alertsByCategory || !summary.incidentsByCategory) {
+          throw new Error('Restart Spring Boot to load the updated reporting API.')
+        }
+        if (!controller.signal.aborted) setResult({ query, summary })
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setResult({ query, error: error instanceof Error ? error.message : 'Could not load report.' })
+        }
+      }
+    }
 
-  const totalSeverity = severityData.reduce(
-    (total, item) => total + item.value, 0
-  )
+    void loadReport(query)
+    return () => controller.abort()
+  }, [query, retry])
 
-  const [totalCounts] = useState({
-    events: 0,
-    alerts: 0,
-    incidents: 0
-  })
+  function selectDate(bound: 'from' | 'to', date: Date | null) {
+    setExportError('')
+    const next = new URLSearchParams(searchParams)
+    if (!next.has('from')) next.set('from', defaults.from)
+    if (!next.has('to')) next.set('to', defaults.to)
+    const value = date ? dateKey(date) : ''
+    if (next.get(bound) === value) return
+    next.set(bound, value)
+    setResult(null)
+    setSearchParams(next, { replace: true })
+  }
 
-  const [startDate, setStartDate] = useState<Date | null>(
-    new Date(2026, 10, 15)
-  )
+  async function exportCsv() {
+    if (!query || !report || exporting) return
+    setExportError('')
+    setExporting(true)
 
-  const [endDate, setEndDate] = useState<Date | null>(
-    new Date(2026, 10, 16)
-  )
-
-  const startPickerRef = useRef<DatePicker>(null)
-
-  const [categoryCounts] = useState([
-    { category: 'Authentication', events: 0, alerts: 0, incidents: 0 },
-    { category: 'Network Activity', events: 0, alerts: 0, incidents: 0 },
-    { category: 'Malware', events: 0, alerts: 0, incidents: 0 },
-    { category: 'Data Access', events: 0, alerts: 0, incidents: 0 },
-    { category: 'Policy Violation', events: 0, alerts: 0, incidents: 0 },
-    { category: 'Other', events: 0, alerts: 0, incidents: 0 }
-  ])
+    try {
+      const response = await requestReport(`export?type=summary&${query}`, 'export')
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'mini-siem-summary.csv'
+      document.body.append(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Could not export report.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
 
@@ -82,39 +191,61 @@ export default function ReportsPage() {
 
         <div className="date-range">
 
-          <div className="date-range-label">
+          <div className="date-range-label" title="Calendar dates are in UTC">
             <img src={dateIcon} alt="" className="date-range-icon" />
             <span>Date Range:</span>
           </div>
 
           <div className="date-range-dates">
             <DatePicker
-              ref={startPickerRef}
               selected={startDate}
-              onChange={(date) => setStartDate(date)}
+              onChange={(date: Date | null) => selectDate('from', date)}
+              ariaLabelledBy="report-start-date-label"
               dateFormat="MMM d, yyyy"
+              strictParsing
               maxDate={endDate ?? undefined}
             />
+            <span id="report-start-date-label" hidden>Report start date in UTC</span>
 
             <span>–</span>
 
             <DatePicker
               selected={endDate}
-              onChange={(date) => setEndDate(date)}
+              onChange={(date: Date | null) => selectDate('to', date)}
+              ariaLabelledBy="report-end-date-label"
               dateFormat="MMM d, yyyy"
+              strictParsing
               minDate={startDate ?? undefined}
             />
+            <span id="report-end-date-label" hidden>Report end date in UTC</span>
           </div>
 
         </div>
 
-        <button type="button" className="export-csv-button">
+        <button type="button" className="export-csv-button" onClick={() => void exportCsv()} disabled={!report || exporting}>
           <img src={exportIcon} alt="" className="date-range-icon" />
-          <span>Export as CSV</span>
+          <span>{exporting ? 'Exporting…' : 'Export as CSV'}</span>
         </button>
       </div>
 
-      <div className="reports-body">
+      {loading && <p className="report-feedback" role="status">Loading report…</p>}
+      {!query && (
+        <p className="report-feedback" role="status">
+          {startDate && endDate ? 'Choose a date range of 1 to 366 days.' : 'Select a start and end date.'}
+        </p>
+      )}
+      {loadError && (
+        <div className="report-feedback">
+          <span role="alert">{loadError}</span>
+          <button type="button" onClick={() => {
+            setResult(null)
+            setRetry(current => current + 1)
+          }}>Retry</button>
+        </div>
+      )}
+      {exportError && <p className="report-feedback" role="alert">{exportError}</p>}
+
+      <div className="reports-body" aria-busy={loading}>
         <div className="report-totals">
 
           <div className="report-total-card">
@@ -122,7 +253,7 @@ export default function ReportsPage() {
               <img src={CoinsIcon}/>
               <span>Total Events</span>
             </div>
-            <div className="report-total-count">{totalCounts.events}</div>
+            <div className="report-total-count">{report?.eventCount ?? '—'}</div>
           </div>
 
           <div className="report-total-card">
@@ -130,7 +261,7 @@ export default function ReportsPage() {
               <img src={ShieldIcon} />
               <span>Total Alerts</span>
             </div>
-            <div className="report-total-count">{totalCounts.alerts}</div>
+            <div className="report-total-count">{report?.alertCount ?? '—'}</div>
           </div>
 
           <div className="report-total-card">
@@ -138,7 +269,7 @@ export default function ReportsPage() {
               <img src={BellIcon} />
               <span>Total Incidents</span>
             </div>
-            <div className="report-total-count">{totalCounts.incidents}</div>
+            <div className="report-total-count">{report?.incidentCount ?? '—'}</div>
           </div>
         </div>
 
@@ -149,11 +280,14 @@ export default function ReportsPage() {
 
             <div className="report-category-heading">
               <img src={AbCIcon} className="AbCIconStyle" />
-              <h3>Alerts by Category</h3>
+              <h3>Activity by Category</h3>
             </div>
 
             <div className="report-category-table-frame">
               <table className="report-category-table">
+                {categoryCounts.length > 0 && (
+                  <caption>Alerts and incidents can count in more than one evidence category.</caption>
+                )}
                 <thead>
                   <tr>
                     <th>Category</th>
@@ -166,12 +300,15 @@ export default function ReportsPage() {
                 <tbody>
                   {categoryCounts.map((item) => (
                     <tr key={item.category}>
-                      <td>{item.category}</td>
+                      <td>{categoryLabel(item.category)}</td>
                       <td>{item.events}</td>
                       <td>{item.alerts}</td>
                       <td>{item.incidents}</td>
                     </tr>
                   ))}
+                  {report && categoryCounts.length === 0 && (
+                    <tr><td colSpan={4}>No activity in this date range.</td></tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -221,7 +358,7 @@ export default function ReportsPage() {
                 )}
 
                 <div className="severity-donut-label">
-                  <img src={AlertsText} alt="" />
+                  {report && totalSeverity === 0 ? <span>No alerts</span> : <img src={AlertsText} alt="" />}
                 </div>
               </div>
 
@@ -237,9 +374,9 @@ export default function ReportsPage() {
                     <div className="severity-oval">
                       <span>{item.name}</span>
                       <span>
-                        {totalSeverity > 0
-                          ? Math.round(item.value / totalSeverity * 100)
-                          : 0}% ({item.value})
+                        {report
+                          ? `${totalSeverity > 0 ? Math.round(item.value / totalSeverity * 100) : 0}% (${item.value})`
+                          : '—'}
                       </span>
                     </div>
 
@@ -261,7 +398,7 @@ export default function ReportsPage() {
             <div className="report-activity-chart">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
-                  data={activityData}
+                  data={trend}
                   margin={{ top: 5, right: 20, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid
@@ -270,18 +407,17 @@ export default function ReportsPage() {
                   />
 
                   <XAxis
-                    dataKey="day"
+                    dataKey="start"
+                    minTickGap={20}
+                    tickFormatter={(value: string) => trendLabel.format(new Date(value))}
                     tickLine={false}
                     tick={{ fill: '#000000', fontSize: 18 }}
                   />
 
                   <YAxis
-                    domain={[0, 50000]}
-                    interval={0}
-                    ticks={[0, 10000, 20000, 30000, 40000, 50000]}
-                    tickFormatter={(value: number) =>
-                      value === 0 ? '0' : `${value / 1000}K`
-                    }
+                    allowDecimals={false}
+                    domain={[0, (max: number) => Math.max(1, max)]}
+                    tickFormatter={(value: number) => compactCount.format(value)}
                     tickLine={false}
                     tick={{ fill: '#000000', fontSize: 20 }}
                     width={45}
@@ -301,6 +437,7 @@ export default function ReportsPage() {
 
                   <Tooltip
                     cursor={false}
+                    labelFormatter={value => value ? `${trendLabel.format(new Date(String(value)))} UTC` : ''}
                     contentStyle={{
                       backgroundColor: '#FFECF6',
                       border: '2px solid #E0218A',
