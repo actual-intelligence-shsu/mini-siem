@@ -367,7 +367,7 @@ export default function IncidentsPage() {
         ))}
       </div>
       {countsError && <p className="incidents-empty" role="alert">{countsError}</p>}
-
+      {/*!!!!!!!!!!!!!SEARCH BAR!!!!!!!!!!!!!*/}
       <div className="incidents-search">
         <input
           type="text"
@@ -377,7 +377,7 @@ export default function IncidentsPage() {
           onChange={event => setSearchTerm(event.target.value)}
         />
       </div>
-
+      {/*!!!!!!!!!!!!!STATUS FILTER!!!!!!!!!!!!!*/}
       <div className="incidents-status-filters" role="group" aria-label="Filter incidents by status">
         <span className="status-title">Status</span>
         {statusFilters.map(status => (
@@ -397,7 +397,7 @@ export default function IncidentsPage() {
           </label>
         ))}
       </div>
-
+ {/*!!!!!!!!!!!!!INCIDENT TABLE!!!!!!!!!!!!!*/}
       <div className="incidents-table-container" role="region" aria-label="Incident results" tabIndex={0}>
         <table className="incidents-table" aria-label="Incidents">
           <thead>
