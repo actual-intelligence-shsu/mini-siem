@@ -48,7 +48,7 @@ function incidentLabel(id: number) {
   return `INC-${String(id).padStart(3, '0')}`
 }
 
-function IncidentDetailsPreview({ onClose }: { onClose: () => void }) {
+function IncidentDetailsPreview({ open, onClose }: { open: boolean; onClose: () => void }) {
   const selectedIncident = {
     id: 'INC-000',
     description: 'sample_description',
@@ -86,6 +86,20 @@ function IncidentDetailsPreview({ onClose }: { onClose: () => void }) {
       severity: 'Medium'
     }
   ]
+
+  const [investigationNotes, setInvestigationNotes] = useState([
+    {
+      id: 1,
+      incidentId: 'INC-001',
+      author: 'Analyst A',
+      text: 'Reviewing authentication events and checking whether the account activity was authorized.',
+      createdAt: '2001-01-01 01:01:01 UTC'
+    }
+  ])
+
+  const [newNote, setNewNote] = useState('')
+
+  if (!open) return null
 
   return (
     <div className="incident-modal-layer">
@@ -198,13 +212,82 @@ function IncidentDetailsPreview({ onClose }: { onClose: () => void }) {
             <span className="resolution-summary-heading">Resolution Summary</span>
 
             <div className='resolution-summary'>
-                {selectedIncident.summary}
+              {selectedIncident.summary}
             </div>
 
           </div>
 
         </div>
 
+        <div className="investigation-notes-section">
+
+          <h2 className="investigation-notes-heading">
+            Investigation Notes
+          </h2>
+
+          <div className="investigation-notes-box">
+
+            <div className="investigation-notes-list">
+              {investigationNotes
+                .filter((note) => note.incidentId === selectedIncident.id)
+                .map((note) => (
+                  <div className="investigation-note" key={note.id}>
+
+                    <div className="investigation-note-text">
+                      <span className="investigation-note-author">
+                        {note.author}:
+                      </span>
+                      {' '}{note.text}
+                    </div>
+
+                    <span className="investigation-note-date">
+                      {note.createdAt}
+                    </span>
+
+                  </div>
+                ))}
+            </div>
+
+            <form
+              className="investigation-note-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+
+                if (!newNote.trim()) return
+
+                setInvestigationNotes((previousNotes) => [
+                  ...previousNotes,
+                  {
+                    id: Date.now(),
+                    incidentId: selectedIncident.id,
+                    author: 'Analyst A',
+                    text: newNote.trim(),
+                    createdAt: new Date().toISOString()
+                      .replace('T', ' ').slice(0, 19) + ' UTC'
+                  }
+                ])
+
+                setNewNote('')
+              }}
+            >
+              <label htmlFor="new-investigation-note">
+                Add Investigation Note
+              </label>
+
+              <input
+                id="new-investigation-note"
+                type="text"
+                placeholder="Enter investigation findings..."
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+              />
+
+              <button type="submit">Add Note</button>
+            </form>
+
+          </div>
+
+        </div>
       </div>
     </div>
   )
@@ -385,7 +468,7 @@ export default function IncidentsPage() {
             onClick={() => changePage(page + 1)}>Next</button>
         </nav>
       )}
-      {showDetailsPreview && <IncidentDetailsPreview onClose={() => setShowDetailsPreview(false)} />}
+      <IncidentDetailsPreview open={showDetailsPreview} onClose={() => setShowDetailsPreview(false)} />
     </div>
   )
 }
