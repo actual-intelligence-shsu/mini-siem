@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import type { FormEvent } from 'react'
 import { getCsrf } from '../api/auth'
 import '../css/IncidentsPage.css'
@@ -301,17 +302,12 @@ export default function IncidentsPage() {
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(null)
   const [noteRevision, setNoteRevision] = useState(0)
 
-  useEffect(() => {
-    const next = searchTerm.trim()
-    if (next === search) return
-
-    const timeout = window.setTimeout(() => {
-      setListing(null)
-      setListError('')
-      setSearch(next)
-    }, 250)
-    return () => window.clearTimeout(timeout)
-  }, [searchTerm, search])
+  const applySearch = useCallback((keyword: string) => {
+    setListing(null)
+    setListError('')
+    setSearch(keyword)
+  }, [])
+  useDebouncedSearch(searchTerm, search, applySearch)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -370,9 +366,10 @@ export default function IncidentsPage() {
       {/*!!!!!!!!!!!!!SEARCH BAR!!!!!!!!!!!!!*/}
       <div className="incidents-search">
         <input
-          type="text"
+          type="search"
           placeholder="Search incident ID, title, owner..."
           aria-label="Search incidents"
+          maxLength={searchMaxLength}
           value={searchTerm}
           onChange={event => setSearchTerm(event.target.value)}
         />

@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import '../css/EventPage.css'
 
 type EventRow = {
@@ -50,7 +51,7 @@ function eventFilters(form: HTMLFormElement) {
   const fields = new FormData(form)
   const filters = new URLSearchParams()
 
-  for (const name of ['q', ...eventFilterFields.map(field => field.name)]) {
+  for (const { name } of eventFilterFields) {
     const value = String(fields.get(name) ?? '').trim()
     if (value) filters.set(name, value)
   }
@@ -67,7 +68,8 @@ function eventFilters(form: HTMLFormElement) {
 export default function EventsPage() {
   const tableHeader = useRef<HTMLTableSectionElement>(null)
   const tableBody = useRef<HTMLTableSectionElement>(null)
-  const [request, setRequest] = useState({ page: 0, filters: '' })
+  const [request, setRequest] = useState({ page: 0, filters: '', search: '' })
+  const [searchTerm, setSearchTerm] = useState('')
   const [result, setResult] = useState<EventPage | null>(null)
   const [error, setError] = useState('')
   const [options, setOptions] = useState<EventFilterOptions | null>(null)
@@ -91,6 +93,7 @@ export default function EventsPage() {
     const query = new URLSearchParams(request.filters)
     query.set('page', String(request.page))
     query.set('size', '100')
+    if (request.search) query.set('q', request.search)
 
     void requestEvents<EventPage>(`?${query}`, 'events', controller.signal).then(next => {
       if (controller.signal.aborted) return
@@ -109,12 +112,18 @@ export default function EventsPage() {
     return () => controller.abort()
   }, [request])
 
-  function applyFilters(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const applySearch = useCallback((search: string, filters?: string) => {
     setResult(null)
     setError('')
-    setRequest({ page: 0, filters: eventFilters(event.currentTarget) })
+    setRequest(current => ({ page: 0, filters: filters ?? current.filters, search }))
     if (tableBody.current) tableBody.current.scrollTop = 0
+  }, [])
+
+  useDebouncedSearch(searchTerm, request.search, applySearch)
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    applySearch(searchTerm.trim(), eventFilters(event.currentTarget))
   }
 
   const loading = result?.page !== request.page && !error
@@ -127,7 +136,8 @@ export default function EventsPage() {
       <form className="search-filter" onSubmit={applyFilters}>
         <h2 id="event-search-label">Search</h2>
           <div>
-            <input className="event-text-input" name="q" type="search" maxLength={100}
+            <input className="event-text-input" name="q" type="search" maxLength={searchMaxLength}
+              value={searchTerm} onChange={event => setSearchTerm(event.target.value)}
               aria-labelledby="event-search-label" placeholder="Search account, hostname, IP..." />
           </div>
         <hr className="event-boarder"></hr>

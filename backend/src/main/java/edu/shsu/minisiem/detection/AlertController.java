@@ -2,6 +2,7 @@ package edu.shsu.minisiem.detection;
 
 import edu.shsu.minisiem.access.UserPrincipal;
 import edu.shsu.minisiem.administration.service.AuditService;
+import edu.shsu.minisiem.investigation.SearchKeyword;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,7 +41,8 @@ public class AlertController {
                           int rowVersion) { }
     public record Queue(List<Summary> content, int page, int size, long totalElements) { }
     public record Overview(long totalAlerts, Map<String, Long> bySeverity,
-                           Map<String, Long> byStatus, OffsetDateTime newestAlertAt) { }
+                           Map<String, Long> byStatus, OffsetDateTime newestAlertAt,
+                           List<String> ruleIds) { }
     public record Evidence(long eventId, long sourceId, String category, String eventType,
                            String outcome, String accountKey, OffsetDateTime occurredAt,
                            String host, String sourceIp, String destinationIp,
@@ -65,13 +67,24 @@ public class AlertController {
                        @RequestParam(required = false) String ruleId,
                        @RequestParam(required = false) String entity,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
-                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to) {
+                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to,
+                       @RequestParam(required = false) String q,
+                       @RequestParam(defaultValue = "newest") String sort) {
         if (page < 0 || size < 1 || size > 100 || page > 100_000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid paging parameters");
         }
         if (from != null && to != null && from.isAfter(to)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid alert time range");
         }
+        String order = switch (sort) {
+            case "newest" -> "created_at DESC, alert_id DESC";
+            case "oldest" -> "created_at ASC, alert_id ASC";
+            case "severity" -> """
+                    CASE severity WHEN 'CRITICAL' THEN 4 WHEN 'HIGH' THEN 3
+                        WHEN 'MEDIUM' THEN 2 ELSE 1 END DESC, created_at DESC, alert_id DESC
+                    """;
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid alert sort");
+        };
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         if (status != null && !status.isBlank()) {
@@ -91,12 +104,21 @@ public class AlertController {
         }
         if (from != null) { where.append(" AND created_at >= ?"); args.add(from); }
         if (to != null) { where.append(" AND created_at <= ?"); args.add(to); }
+        String contains = SearchKeyword.containsPattern(q);
+        if (contains != null) {
+            where.append("""
+                     AND (rule_id ILIKE ? ESCAPE '!' OR entity_key ILIKE ? ESCAPE '!'
+                          OR reason ILIKE ? ESCAPE '!' OR alert_id::text LIKE ? ESCAPE '!'
+                          OR ('ALT-' || lpad(alert_id::text, greatest(3, length(alert_id::text)), '0')) ILIKE ? ESCAPE '!')
+                    """);
+            for (int i = 0; i < 5; i++) args.add(contains);
+        }
         Long total = jdbc.queryForObject("SELECT count(*) FROM alert" + where, Long.class, args.toArray());
         List<Object> paged = new ArrayList<>(args);
         paged.add(size);
         paged.add((long) page * size);
         List<Summary> content = jdbc.query(SELECT + where +
-                        " ORDER BY created_at DESC, alert_id DESC LIMIT ? OFFSET ?",
+                        " ORDER BY " + order + " LIMIT ? OFFSET ?",
                 (rs, index) -> summary(rs), paged.toArray());
         return new Queue(content, page, size, total == null ? 0 : total);
     }
@@ -112,7 +134,8 @@ public class AlertController {
         Long total = jdbc.queryForObject("SELECT count(*) FROM alert", Long.class);
         List<OffsetDateTime> latest = jdbc.query("SELECT max(created_at) AS newest FROM alert",
                 (rs, row) -> rs.getObject("newest", OffsetDateTime.class));
-        return new Overview(total == null ? 0 : total, severity, status, latest.getFirst());
+        List<String> ruleIds = jdbc.queryForList("SELECT rule_id FROM rule ORDER BY rule_id", String.class);
+        return new Overview(total == null ? 0 : total, severity, status, latest.getFirst(), ruleIds);
     }
 
     @GetMapping("/{id}")

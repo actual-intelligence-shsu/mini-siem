@@ -68,8 +68,8 @@ public class IncidentService {
         if (status != null && !status.isBlank()) { where.append(" AND i.status=?"); args.add(status); }
         if (severity != null && !severity.isBlank()) { where.append(" AND i.severity=?"); args.add(severity); }
         if (ownerId != null) { where.append(" AND i.owner_id=?"); args.add(ownerId); }
-        if (q != null && !q.isBlank()) {
-            String contains = "%" + q.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        String contains = SearchKeyword.containsPattern(q);
+        if (contains != null) {
             where.append("""
                      AND (('INC-' || lpad(i.incident_id::text, greatest(3, length(i.incident_id::text)), '0')) ILIKE ? ESCAPE '!'
                           OR i.title ILIKE ? ESCAPE '!'
