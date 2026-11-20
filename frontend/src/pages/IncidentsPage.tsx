@@ -315,8 +315,12 @@ function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
 }
 
 // Draft fields, linked alert IDs, and notes for the new incident dialog
-function NewIncident({ onClose }: { onClose: () => void }) {
+function NewIncident({ onClose, onCreated }: { onClose: () => void; onCreated: (id: number) => void }) {
   const dialog = useIncidentDialog()
+  const submitting = useRef(false)
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const [status, setStatus] = useState<IncidentStatus>('OPEN')
   const [assignees, setAssignees] = useState<IncidentAssignee[] | null>(null)
   const [assigneesError, setAssigneesError] = useState('')
   const [alertInput, setAlertInput] = useState('')
@@ -415,28 +419,77 @@ function NewIncident({ onClose }: { onClose: () => void }) {
     setNoteInput('')
   }
 
+  // Save the case, its linked alerts and its initial notes in one request.
+  async function createIncident(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submitting.current || lookingUp) return
+
+    const fields = new FormData(event.currentTarget)
+    const title = String(fields.get('title') ?? '').trim()
+    const resolution = String(fields.get('resolutionSummary') ?? '').trim()
+    if (!title || alerts.length < 1 || alerts.length > 100 || (status === 'CLOSED' && !resolution)) {
+      setCreateError(!title ? 'Enter an incident title.'
+        : alerts.length < 1 || alerts.length > 100 ? 'Link between 1 and 100 alerts.'
+        : 'Enter a resolution summary for the closed incident.')
+      return
+    }
+
+    submitting.current = true
+    setCreating(true)
+    setCreateError('')
+    const pendingNote = noteInput.trim()
+    try {
+      const csrfHeaders = await getCsrf()
+      const created = await requestIncidentJson<IncidentDetail>('/incidents', 'Could not create incident', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders },
+        body: JSON.stringify({
+          title,
+          description: fields.get('description'),
+          severity: fields.get('severity'),
+          ownerId: Number(fields.get('ownerId')) || null,
+          status,
+          resolutionSummary: status === 'CLOSED' ? resolution : null,
+          alertIds: alerts.map(alert => alert.alertId),
+          notes: pendingNote ? [...notes, pendingNote] : notes,
+        }),
+      })
+      onCreated(created.incident.incidentId)
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : 'Could not create incident.')
+    } finally {
+      submitting.current = false
+      setCreating(false)
+    }
+  }
+
   return (
     <dialog
       ref={dialog}
       className="incident-modal new-incident-modal"
       aria-labelledby="new-incident-heading"
       onClose={onClose}
-      onClick={dismissIncidentBackdrop}
+      aria-busy={creating}
+      onCancel={event => { if (submitting.current) event.preventDefault() }}
+      onClick={event => { if (!submitting.current) dismissIncidentBackdrop(event) }}
     >
       <header className="incident-modal-header new-incident-header">
         <h2 id="new-incident-heading">New Incident</h2>
         <div className="new-incident-fields">
-          <input className="new-incident-title" aria-label="Incident title" placeholder="Insert Title" />
+          <input className="new-incident-title" aria-label="Incident title" placeholder="Insert Title"
+            form="create-incident-form" name="title" required maxLength={200} disabled={creating} />
           <span className="new-incident-id">Incident ID: Assigned on creation</span>
         </div>
-        <button type="button" aria-label="Close new incident" autoFocus onClick={() => dialog.current?.close()}>×</button>
+        <button type="button" aria-label="Close new incident" autoFocus disabled={creating}
+          onClick={() => dialog.current?.close()}>×</button>
       </header>
 
       <div className="new-incident-columns">
         <div>
           <label className="description-box new-incident-description">
             Description
-            <textarea placeholder="Insert description..." />
+            <textarea placeholder="Insert description..." form="create-incident-form" name="description"
+              maxLength={4000} disabled={creating} />
           </label>
 
           <section className="linked-alerts-section" aria-labelledby="new-linked-alerts">
@@ -445,7 +498,7 @@ function NewIncident({ onClose }: { onClose: () => void }) {
               <form onSubmit={addAlert}>
                 <label htmlFor="new-alert-id">Alert ID</label>
                 <input id="new-alert-id" placeholder="Insert ID" value={alertInput} maxLength={searchMaxLength}
-                  disabled={lookingUp} autoComplete="off" aria-controls="new-alert-suggestions"
+                  disabled={lookingUp || creating} autoComplete="off" aria-controls="new-alert-suggestions"
                   onChange={event => {
                     setAlertInput(event.target.value)
                     setLookupError('')
@@ -464,7 +517,7 @@ function NewIncident({ onClose }: { onClose: () => void }) {
                           const linked = alerts.some(item => item.alertId === alert.alertId)
                           return (
                             <li key={alert.alertId}>
-                              <button type="button" disabled={linked} onClick={() => linkAlert(alert)}>
+                              <button type="button" disabled={linked || creating} onClick={() => linkAlert(alert)}>
                                 <strong>{linkedAlertLabel(alert.alertId)} · {alert.ruleId}</strong>
                                 <span>{linked ? 'Already linked' : alert.reason}</span>
                               </button>
@@ -485,7 +538,8 @@ function NewIncident({ onClose }: { onClose: () => void }) {
                   </div>
                   <div className="linked-alert-actions">
                     <span className={`linked-alert-severity ${alert.severity.toLowerCase()}`}>{alert.severity}</span>
-                    <button className="remove-linked-alert" type="button" aria-label={`Remove ${linkedAlertLabel(alert.alertId)}`}
+                    <button className="remove-linked-alert" type="button" disabled={creating}
+                      aria-label={`Remove ${linkedAlertLabel(alert.alertId)}`}
                       onClick={() => setAlerts(current => current.filter(item => item.alertId !== alert.alertId))}>
                       <span aria-hidden="true">−</span>
                     </button>
@@ -511,18 +565,28 @@ function NewIncident({ onClose }: { onClose: () => void }) {
               <label htmlFor="draft-incident-note">Add Investigation Note</label>
               <div className="new-incident-note-entry">
                 <input id="draft-incident-note" placeholder="Enter investigation findings..." maxLength={4000}
-                  value={noteInput} onChange={event => setNoteInput(event.target.value)} />
-                <button type="submit" disabled={!noteInput.trim()} aria-label="Add draft investigation note">↑</button>
+                  value={noteInput} disabled={creating} onChange={event => setNoteInput(event.target.value)} />
+                <button type="submit" disabled={creating || !noteInput.trim()} aria-label="Add draft investigation note">↑</button>
               </div>
             </form>
           </div>
         </section>
       </div>
 
-      <footer className="new-incident-footer">
-        <button className="new-incident-create" type="button" disabled>Create</button>
+      {/* Closed incidents require a resolution summary. */}
+      {status === 'CLOSED' && (
+        <label className="description-box new-incident-description new-incident-resolution">
+          Resolution Summary
+          <textarea form="create-incident-form" name="resolutionSummary" required maxLength={4000} disabled={creating} />
+        </label>
+      )}
+      {/* Creation controls and incident assignment */}
+      <form className="new-incident-footer" id="create-incident-form" onSubmit={createIncident}>
+        <button className="new-incident-create" type="submit" disabled={creating || lookingUp}>
+          {creating ? 'Creating…' : 'Create'}
+        </button>
         <label>Assignee
-          <select name="ownerId" defaultValue="" disabled={!assignees?.length}>
+          <select name="ownerId" defaultValue="" disabled={creating || !assignees?.length}>
             <option value="">
               {assigneesError ? 'Assignees unavailable' : assignees === null ? 'Loading…'
                 : assignees.length === 0 ? 'No eligible assignees' : 'Select Analyst'}
@@ -535,19 +599,20 @@ function NewIncident({ onClose }: { onClose: () => void }) {
           </select>
         </label>
         <label>Status
-          <select defaultValue="OPEN">
+          <select value={status} disabled={creating} onChange={event => setStatus(event.target.value as IncidentStatus)}>
             {statuses.map(status => <option key={status} value={status}>{incidentStatuses[status]}</option>)}
           </select>
         </label>
         <label>Severity
-          <select defaultValue="MEDIUM">
+          <select name="severity" defaultValue="MEDIUM" disabled={creating}>
             <option value="LOW">Low</option>
             <option value="MEDIUM">Medium</option>
             <option value="HIGH">High</option>
             <option value="CRITICAL">Critical</option>
           </select>
         </label>
-      </footer>
+      </form>
+      {createError && <p className="incident-note-error" role="alert">{createError}</p>}
       {assigneesError && <p className="incident-note-error" role="alert">{assigneesError}</p>}
     </dialog>
   )
@@ -714,7 +779,13 @@ export default function IncidentsPage() {
         )}
       </div>
 
-      {creatingIncident && <NewIncident onClose={() => setCreatingIncident(false)} />}
+      {creatingIncident && (
+        <NewIncident onClose={() => setCreatingIncident(false)} onCreated={id => {
+          setCreatingIncident(false)
+          refreshIncidents()
+          setSelectedIncidentId(id)
+        }} />
+      )}
       {selectedIncidentId !== null && (
         <IncidentDetails
           key={selectedIncidentId}

@@ -43,20 +43,23 @@ class IncidentHttpIntegrationTests {
             // A POST without the CSRF header must never create a case.
             assertEquals(403, change(first, "POST", "/api/v1/incidents", "{}", null).statusCode());
             var created = change(first, "POST", "/api/v1/incidents", """
-                    {"title":"Check cross-source activity %s", "severity":"HIGH", "alertIds":[%d]}
+                    {"title":"Check cross-source activity %s", "severity":"HIGH", "status":"INVESTIGATING",
+                     "alertIds":[%d]}
                     """.formatted(unique, firstAlert), csrfA);
             assertEquals(201, created.statusCode(), created.body());
-            incidentId = json.readTree(created.body()).path("incident").path("incidentId").asLong();
+            var createdIncident = json.readTree(created.body()).path("incident");
+            incidentId = createdIncident.path("incidentId").asLong();
             assertTrue(incidentId > 0);
+            assertEquals("INVESTIGATING", createdIncident.path("status").asText());
             // Verify the search response and keyword length limit
-            var search = get(second, "/api/v1/incidents?status=OPEN&size=1&q=ACTIVITY%20" + unique);
+            var search = get(second, "/api/v1/incidents?status=INVESTIGATING&size=1&q=ACTIVITY%20" + unique);
             assertEquals(200, search.statusCode(), search.body());
             var matches = json.readTree(search.body());
             assertEquals(1, matches.path("totalElements").asInt());
             assertEquals(incidentId.longValue(), matches.path("content").get(0).path("incidentId").asLong());
             assertEquals(200, get(second, "/api/v1/incidents?q=" + "x".repeat(100)).statusCode());
             assertEquals(400, get(second, "/api/v1/incidents?q=" + "x".repeat(101)).statusCode());
-            assertEquals("OPEN", json.readTree(get(second, "/api/v1/incidents/" + incidentId).body())
+            assertEquals("INVESTIGATING", json.readTree(get(second, "/api/v1/incidents/" + incidentId).body())
                     .path("incident").path("status").asText());
             assertEquals(1, json.readTree(get(first, "/api/v1/alerts/" + firstAlert).body())
                     .path("incidents").size());
