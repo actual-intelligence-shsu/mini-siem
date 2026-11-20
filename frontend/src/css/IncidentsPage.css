@@ -11,7 +11,16 @@
     padding: 15px;
 }
 
-.incidents-page>h1 {
+.incidents-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 1% 0 2% 1%;
+}
+
+.incidents-header h1 {
     font-family: 'Pacifico', cursive;
     font-size: 50px;
     font-weight: 400;
@@ -19,7 +28,33 @@
     paint-order: stroke fill;
     color: #FFECF6;
     text-align: left;
-    margin: 1% 0 2% 1%;
+    margin: 0;
+}
+
+.new-incident-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    padding: 2px 7px;
+    border: 0;
+    border-radius: 999px;
+    background: #E0218A;
+    color: #fff;
+    font: 700 1rem/1 'Passion One', sans-serif;
+    cursor: pointer;
+}
+
+.new-incident-button img {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    filter: brightness(0) invert(1);
+}
+
+.new-incident-button:hover {
+    background: #C91878;
 }
 
 .incidents-counters {
@@ -158,6 +193,22 @@
     outline-offset: 3px;
 }
 
+/* Pill-style severity filter alongside the status choices. */
+.incident-severity-filter {
+    padding: 4px 10px;
+    border: 2px solid #E0218A;
+    border-radius: 999px;
+    background: #FFECF6;
+    color: #97135B;
+    font: 17px 'Pacifico', cursive;
+    cursor: pointer;
+}
+
+.incident-severity-filter:focus-visible {
+    outline: 2px solid #97135B;
+    outline-offset: 3px;
+}
+
 
 /*!!!!!!!!!!!!!INCIDENT TABLE!!!!!!!!!!!!!*/
 
@@ -201,6 +252,27 @@
     font-size: 17px;
     padding: 10px 8px;
     text-align: left;
+}
+
+/* Keep long titles and owner names inside their columns. */
+.incidents-table .incident-table-ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.incident-cell-preview {
+    position: fixed;
+    z-index: 2;
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 16px));
+    padding: 5px 8px;
+    background: #97135B;
+    color: #FFECF6;
+    font: 17px 'Passion One', sans-serif;
+    text-align: left;
+    overflow-wrap: anywhere;
+    pointer-events: none;
 }
 
 .incidents-table tr {
@@ -270,9 +342,11 @@ body:has(.incident-modal[open]) {
 }
 
 .incident-modal {
+    --linked-alert-background: #FFA1D6;
     box-sizing: border-box;
     width: min(42rem, calc(100% - 2rem));
-    height: 85%;
+    height: fit-content;
+    max-height: calc(100dvh - 2rem);
     margin: auto;
     padding: 0;
     overflow: auto;
@@ -337,7 +411,7 @@ body:has(.incident-modal[open]) {
     width: min-content;
 }
 
-.incident-modal-header button {
+.incident-modal-header > button {
     flex-shrink: 0;
     background: #FFECF6;
     border-color: #E0218A;
@@ -355,6 +429,357 @@ body:has(.incident-modal[open]) {
 
 }
 
+/* New incident draft layout */
+.new-incident-modal {
+    padding: 10px;
+}
+
+.new-incident-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "fields heading close";
+    align-items: start;
+    padding: 0 0 8px;
+}
+
+.new-incident-header h2 {
+    grid-area: heading;
+    text-align: center;
+    font-size: 26px;
+}
+
+.new-incident-header button {
+    grid-area: close;
+    justify-self: end;
+}
+
+.new-incident-fields {
+    grid-area: fields;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+}
+
+/* Text field styling from the administration forms */
+.incident-details-modal .incident-detail-input,
+.incident-modal .new-incident-alert-header input,
+.new-incident-modal :is(.new-incident-description textarea, .new-incident-note-entry input) {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #e986b1;
+    border-radius: 0.45rem;
+    background: white;
+    color: #821049;
+    font: 1rem 'Passion One', sans-serif;
+}
+
+.new-incident-modal :is(input:not(.new-incident-title), textarea)::placeholder {
+    color: #91647a;
+    opacity: 1;
+}
+
+.incident-details-modal .incident-detail-input:focus,
+.new-incident-modal :is(input, textarea):focus {
+    border-color: #c42771;
+    outline: 2px solid #e986b1;
+    outline-offset: 1px;
+}
+
+.new-incident-title {
+    box-sizing: border-box;
+    width: min(100%, 23rem);
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #97135B;
+    font: 26px 'Pacifico', cursive;
+}
+
+.new-incident-title::placeholder {
+    color: #C71572;
+    -webkit-text-stroke: 2px #FFECF6;
+    paint-order: stroke fill;
+}
+
+.new-incident-id {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #E0218A;
+    color: white;
+    font: 14px 'Passion One', sans-serif;
+}
+
+.new-incident-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 16px;
+}
+
+.new-incident-modal .new-incident-description {
+    display: grid;
+    height: auto;
+    margin: 0;
+    padding: 6px 8px;
+    color: #97135B;
+    font-size: 16px;
+}
+
+.new-incident-description textarea {
+    min-height: 3.5rem;
+    resize: vertical;
+}
+
+.new-incident-modal .new-incident-resolution {
+    margin-top: 12px;
+}
+
+.new-incident-alert-header,
+.new-incident-note-entry {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.new-incident-alert-header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.new-incident-alert-header form {
+    display: flex;
+    align-items: stretch;
+    max-width: 100%;
+    border: 1px solid #C71572;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #C71572;
+    color: white;
+    font: 14px 'Passion One', sans-serif;
+}
+
+.new-incident-alert-header label {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    white-space: nowrap;
+}
+
+.incident-modal .new-incident-alert-header input {
+    width: 6.5rem;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+}
+
+.new-incident-alert-header form:focus-within {
+    outline: 2px solid #C71572;
+    outline-offset: 2px;
+}
+
+.incident-modal .new-incident-alert-header input:focus {
+    outline: none;
+}
+
+/* Alert autocomplete results and lookup feedback */
+.new-alert-suggestions {
+    color: #821049;
+    font: 1rem 'Passion One', sans-serif;
+    text-align: left;
+}
+
+.new-alert-suggestions p {
+    margin: 0 0 8px;
+}
+
+.new-alert-suggestions ul {
+    max-height: 10rem;
+    overflow-y: auto;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #e986b1;
+    border-radius: 0.45rem;
+    background: #fff2f7;
+}
+
+.new-alert-suggestions li + li {
+    border-top: 1px solid #e986b1;
+}
+
+.new-alert-suggestions button {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.new-alert-suggestions button:enabled:is(:hover, :focus-visible) {
+    background: #febcd8;
+    cursor: pointer;
+}
+
+.new-alert-suggestions button:focus-visible {
+    outline: 2px solid #c42771;
+    outline-offset: -2px;
+}
+
+.new-incident-modal .linked-alerts-section,
+.new-incident-modal .investigation-notes-section {
+    height: auto;
+    margin: 0;
+}
+
+.new-incident-modal .linked-alerts-section {
+    margin-top: 12px;
+}
+
+.linked-alert-actions {
+    display: grid;
+    justify-items: end;
+    align-self: stretch;
+    align-content: space-between;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.remove-linked-alert {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #C71572;
+    font: 700 12px/1 sans-serif;
+    cursor: pointer;
+}
+
+.remove-linked-alert span {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border: 1px solid #E0218A;
+    border-radius: 50%;
+    background: #FFECF6;
+}
+
+.remove-linked-alert:hover span {
+    background: #C71572;
+    color: #fff;
+}
+
+.remove-linked-alert:focus-visible {
+    outline: 2px solid #821049;
+    outline-offset: 1px;
+}
+
+.new-incident-modal :is(.linked-alerts-heading, .investigation-notes-heading) {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.new-incident-modal .investigation-notes-box {
+    padding: 8px;
+}
+
+.new-incident-modal .investigation-notes-list {
+    min-height: 9rem;
+    max-height: 10rem;
+}
+
+.new-incident-modal .new-incident-note-entry input {
+    height: 2.5rem;
+}
+
+.new-incident-modal .new-incident-note-entry button {
+    align-self: stretch;
+    padding-inline: 10px;
+    font-size: 21px;
+}
+
+.new-incident-modal .investigation-notes-list .incidents-empty {
+    color: #51102f;
+}
+
+/* Compact layout for Create and the incident dropdowns */
+.new-incident-footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.new-incident-footer label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    color: #97135B;
+    font: 15px 'Pacifico', cursive;
+}
+
+.new-incident-footer select {
+    min-width: 0;
+    padding: 3px 4px;
+    border: 2px solid #E0218A;
+    border-radius: 999px;
+    background: #FFECF6;
+    color: #97135B;
+    font: inherit;
+}
+
+.new-incident-create {
+    flex-shrink: 0;
+    padding: 6px 11px;
+    border: 2px solid #C71572;
+    border-radius: 14px;
+    background: #E0218A;
+    color: white;
+    font: 17px 'Passion One', sans-serif;
+}
+
+.new-incident-create:disabled {
+    opacity: 0.65;
+}
+
+.new-incident-create:enabled {
+    cursor: pointer;
+}
+
+@media (max-width: 560px) {
+    .new-incident-header {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "heading close" "fields fields";
+        gap: 4px 8px;
+    }
+
+    .new-incident-header h2 {
+        text-align: left;
+    }
+
+    .new-incident-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .new-incident-footer {
+        flex-wrap: wrap;
+    }
+}
+
 .incident-modal-content {
     padding: 20px;
     font-family: 'Passion One', sans-serif;
@@ -362,7 +787,7 @@ body:has(.incident-modal[open]) {
     color: #97135B;
 }
 
-.middle-left-column {
+.incident-modal .middle-left-column {
     width: 55%;
 
 }
@@ -408,7 +833,7 @@ body:has(.incident-modal[open]) {
 }
 
 
-.middle-section {
+.incident-modal .middle-section {
     display: flex;
 
 }
@@ -451,7 +876,7 @@ body:has(.incident-modal[open]) {
     padding: 9px;
     min-width: 0;
     flex-shrink: 0;
-    background-color: #FFA1D6;
+    background-color: var(--linked-alert-background);
     border: 2px solid #E0218A;
     border-radius: 14px;
     box-shadow: 2px 3px 4px rgba(100, 20, 60, 0.3);
@@ -515,7 +940,7 @@ body:has(.incident-modal[open]) {
 
 /*!!!!!!!!!!!!!INCIDENT INFORMATION!!!!!!!!!!!!!*/
 
-.middle-right-column {
+.incident-modal .middle-right-column {
     width: 50%;
     min-width: 0;
     display: flex;
@@ -538,7 +963,7 @@ body:has(.incident-modal[open]) {
     overflow-wrap: anywhere;
 }
 
-.resolution-summary-heading {
+.incident-modal .resolution-summary-heading {
     font-family: 'Pacifico', cursive;
     font-size: 28px;
     font-weight: 400;
@@ -551,7 +976,7 @@ body:has(.incident-modal[open]) {
     margin-top: 13px;
 }
 
-.resolution-summary {
+.incident-modal .resolution-summary {
     border-top: 1px solid;
     border-bottom: 1px solid;
     font-size: 13px;
@@ -575,6 +1000,97 @@ body:has(.incident-modal[open]) {
     font-size: clamp(10px, 17px, 23px);
     margin-top: 5%;
     height: 120px;
+}
+
+/* Editable incident details and Save controls */
+.incident-details-modal .description-box > :is(h3, p) {
+    margin: 4px 8px;
+    color: #97135B;
+    font-size: 16px;
+    text-align: left;
+}
+
+.incident-details-modal .description-box > p {
+    overflow: auto;
+    max-height: calc(100% - 2rem);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.incident-details-modal .left-header {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.incident-details-modal .incident-description-edit {
+    display: grid;
+    gap: 4px;
+    height: auto;
+    padding: 6px 8px;
+    color: #97135B;
+    font-size: 16px;
+    text-align: left;
+}
+
+.incident-details-modal textarea.incident-detail-input {
+    min-height: 5rem;
+    resize: vertical;
+}
+
+.incident-details-modal .incident-resolution-edit {
+    margin: 8px 12px 0 0;
+}
+
+.incident-details-modal .investigation-notes-section {
+    height: auto;
+    margin-top: 12px;
+    margin-bottom: 12px;
+}
+
+.incident-details-modal .investigation-notes-heading {
+    margin-top: 0;
+}
+
+.incident-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.incident-detail-actions h4 {
+    margin: 0;
+}
+
+/* Administration-style edit actions and Reports-style cancellation */
+.incident-edit-button {
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 1px solid #911851;
+    border-radius: 999px;
+    background: var(--linked-alert-background);
+    color: #911851;
+    font: 700 1rem/1 'Passion One', sans-serif;
+}
+
+.incident-edit-cancel {
+    border-color: transparent;
+    background: #E0218A;
+    color: #fff;
+    letter-spacing: 1px;
+}
+
+.incident-edit-button:enabled {
+    cursor: pointer;
+}
+
+.incident-edit-cancel:enabled:hover {
+    background: #C91878;
+}
+
+.incident-edit-button:disabled {
+    opacity: 0.65;
 }
 
 

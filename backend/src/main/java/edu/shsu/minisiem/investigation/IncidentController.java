@@ -4,6 +4,7 @@ import edu.shsu.minisiem.access.AccessPolicy;
 import edu.shsu.minisiem.access.UserPrincipal;
 import edu.shsu.minisiem.administration.service.AuditService;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,12 +41,19 @@ public class IncidentController {
         return incidents.list(page, size, status, severity, ownerId, q);
     }
 
+    @GetMapping("/assignees")
+    public List<IncidentService.Assignee> assignees(@AuthenticationPrincipal UserPrincipal actor) {
+        access.requireAnalyst(actor);
+        return incidents.assignees();
+    }
+
     @GetMapping("/{id}")
     public IncidentService.Detail get(@AuthenticationPrincipal UserPrincipal actor, @PathVariable long id) {
         access.requireAnalyst(actor);
         return incidents.get(id);
     }
 
+    // Create and audit an incident submitted by an analyst or admin.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public IncidentService.Detail create(@AuthenticationPrincipal UserPrincipal actor,
@@ -53,7 +61,8 @@ public class IncidentController {
         access.requireAnalyst(actor);
         var saved = incidents.create(input, actor.userId());
         log(actor, "CREATE_INCIDENT", saved.incident().incidentId(),
-                Map.of("status", saved.incident().status(), "alertCount", saved.alerts().size()));
+                Map.of("status", saved.incident().status(), "alertCount", saved.alerts().size(),
+                        "noteCount", saved.notes().size()));
         return saved;
     }
 
@@ -69,6 +78,9 @@ public class IncidentController {
         log(actor, "UPDATE_INCIDENT", id, details);
         if (input.status() != null) {
             log(actor, "INCIDENT_STATUS_CHANGE", id, Map.of("status", saved.incident().status()));
+        }
+        if (input.alertIds() != null) {
+            log(actor, "LINK_INCIDENT_ALERTS", id, Map.of("alertCount", saved.alerts().size()));
         }
         return saved;
     }
