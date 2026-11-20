@@ -733,7 +733,7 @@ body:has(.incident-modal[open]) {
     color: #97135B;
 }
 
-.middle-left-column {
+.incident-modal .middle-left-column {
     width: 55%;
 
 }
@@ -779,7 +779,7 @@ body:has(.incident-modal[open]) {
 }
 
 
-.middle-section {
+.incident-modal .middle-section {
     display: flex;
 
 }
@@ -886,7 +886,7 @@ body:has(.incident-modal[open]) {
 
 /*!!!!!!!!!!!!!INCIDENT INFORMATION!!!!!!!!!!!!!*/
 
-.middle-right-column {
+.incident-modal .middle-right-column {
     width: 50%;
     min-width: 0;
     display: flex;
@@ -909,7 +909,7 @@ body:has(.incident-modal[open]) {
     overflow-wrap: anywhere;
 }
 
-.resolution-summary-heading {
+.incident-modal .resolution-summary-heading {
     font-family: 'Pacifico', cursive;
     font-size: 28px;
     font-weight: 400;
@@ -922,7 +922,7 @@ body:has(.incident-modal[open]) {
     margin-top: 13px;
 }
 
-.resolution-summary {
+.incident-modal .resolution-summary {
     border-top: 1px solid;
     border-bottom: 1px solid;
     font-size: 13px;

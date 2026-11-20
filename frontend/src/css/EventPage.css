@@ -567,14 +567,14 @@
     color: #97135B;
 }
 
-.middle-left-column {
+.event-modal .middle-left-column {
     width: 55%;
 
 }
 
 
 
-.middle-section {
+.event-modal .middle-section {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -584,7 +584,7 @@
 
 /*!!!!!!!!!!!!!EVENT INFORMATION!!!!!!!!!!!!!*/
 
-.middle-right-column {
+.event-modal .middle-right-column {
     width: 50%;
     min-width: 0;
     display: flex;
@@ -593,7 +593,7 @@
 
 
 
-.resolution-summary-heading {
+.event-modal .resolution-summary-heading {
     font-family: 'Pacifico', cursive;
     font-size: 28px;
     font-weight: 400;
@@ -606,7 +606,7 @@
     margin-top: 13px;
 }
 
-.resolution-summary {
+.event-modal .resolution-summary {
     border-top: 1px solid;
     border-bottom: 1px solid;
     font-size: 13px;
@@ -633,17 +633,17 @@
 }
 
 
-.resolution-summary::-webkit-scrollbar {
+.event-modal .resolution-summary::-webkit-scrollbar {
     width: 10px;
 }
 
-.resolution-summary::-webkit-scrollbar-track {
+.event-modal .resolution-summary::-webkit-scrollbar-track {
     background: #FFECF6;
     border: 1px solid #E0218A;
     border-radius: 8px;
 }
 
-.resolution-summary::-webkit-scrollbar-thumb {
+.event-modal .resolution-summary::-webkit-scrollbar-thumb {
     background: #F768A0;
     border: 2px solid #E0218A;
     border-radius: 8px;
