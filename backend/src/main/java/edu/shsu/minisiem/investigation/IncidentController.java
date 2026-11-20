@@ -79,6 +79,9 @@ public class IncidentController {
         if (input.status() != null) {
             log(actor, "INCIDENT_STATUS_CHANGE", id, Map.of("status", saved.incident().status()));
         }
+        if (input.alertIds() != null) {
+            log(actor, "LINK_INCIDENT_ALERTS", id, Map.of("alertCount", saved.alerts().size()));
+        }
         return saved;
     }
 
