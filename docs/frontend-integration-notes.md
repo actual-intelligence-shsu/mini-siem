@@ -38,13 +38,11 @@ All the exact endpoint paths, request fields, statuses, and examples are in [Fro
 
 ## Backend testing and deployment
 
-- Use [Acceptance evidence and reproducible fixtures](acceptance-foundation.md) for repeatable test records and rule cases.
 - Use [HTTPS deployment](https-deployment.md) to run the proxy, trust the local certificate, and check sessions and role restrictions.
 - Use [Backup and restore rehearsal](recovery-rehearsal.md) to practice recovery on an isolated test database.
-- Use [Performance and concurrency testing](performance-acceptance.md) to load a disposable scale dataset, time real ingestion, and test simultaneous sessions.
 
 ## Acceptance reference
 
-The URS and [release checklist](release-checklist.md) describe the browser walkthrough, security cases, five-user session, and one-hour stability check. These are verification procedures, not recorded results.
+The URS describes the browser walkthrough, security cases, five-user session, and one-hour stability check.
 
 Share reproducible errors and the related branch or PR so fixes stay small! :3

@@ -194,7 +194,7 @@ python scripts/acceptance/project-preflight.py
 
 If your system only provides `python3`, use it for the last two commands. The integrity command is read-only. The preflight **reports** outstanding work; it is not proof that all acceptance criteria pass.
 
-For source fixtures/detections, see [Acceptance Foundation](acceptance-foundation.md). For disposable recovery testing, see [Recovery Rehearsal](recovery-rehearsal.md). For load/concurrency work, see [Performance Acceptance](performance-acceptance.md). Do **not** run destructive restore or high-volume seed commands on your everyday database.
+For disposable recovery testing, see [Recovery Rehearsal](recovery-rehearsal.md). Do **not** run destructive restore or high-volume seed commands on your everyday database.
 
 **What about backup and restore?** The operator `db-backup.sh`, `db-restore.sh` and rehearsal scripts exist. The current `POST /api/v1/admin/backup` Java route calls a host-side script, which is **not available inside the HTTPS backend image** in this uploaded repository. See [Recovery Rehearsal](recovery-rehearsal.md).
 

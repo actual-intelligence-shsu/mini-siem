@@ -139,6 +139,5 @@ set +a
 
 - **Frontend:** see [the screen and API guide](frontend-api-ui-map.md) for Dashboard and Reports.
 - **Security/operations:** see [HTTPS Deployment](https-deployment.md) and [Recovery Rehearsal](recovery-rehearsal.md).
-- **Acceptance:** see [Performance Acceptance](performance-acceptance.md) for the scale and concurrency benchmark and [Release Checklist](release-checklist.md) for the URS checks.
 
 We can now do ingestion -> detections -> alerts -> investigations -> incident closure, **AND** ask the backend for real dashboard/report data. :3
