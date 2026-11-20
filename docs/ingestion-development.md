@@ -2,7 +2,7 @@
 
 This guide explains the part of Mini-SIEM that brings security logs into our database. You don't need to know how the whole backend works to follow it! If you're setting up the project for the first time, start with [Database Quickstart](database-quickstart.md).
 
-**Current status:** The ingestion code is in place and its automated tests passed locally on November 10, 2026 (13 tests across the backend, with no failures). Some connections to other features are still waiting on those features to be merged. That's expected at this stage tho :3
+**Current status:** The ingestion code is in place and its automated tests passed locally on November 10, 2026 (13 tests across the backend, with no failures).
 
 ## What ingestion does
 
@@ -64,7 +64,7 @@ If an event's `account_key` matches an account already in the database, ingestio
 
 For duplicate checking, the code creates a **fingerprint**, which is just a repeatable identifier calculated from the source ID and the original JSON content. PostgreSQL prevents the same fingerprint from being stored twice for one source. Reordering JSON field names doesn't make a new event, but changing the actual record content can.
 
-## How to test it right now
+## How to test it
 
 ### 1. Run the automated tests
 
@@ -115,36 +115,31 @@ When the login integration is available, the intended upload is `POST /api/v1/ad
 
 ## How this fits with the rest of the team
 
-The notes below describe **what exists in the repository snapshot used for this feature**. Teammates may already be working on newer code in their own branches. Nothing here is meant as surprise homework or a request to rewrite someone else's feature!
+The notes below describe how ingestion connects to the other modules.
 
 **Hudson - sign-in and access control**
 
 - **Exists now:** The ingestion controller checks for a signed-in user with the `ADMIN` role. The service also checks that `app_user` contains an active administrator with the same username.
-- **Not in this snapshot yet:** The actual sign-in/session implementation that supplies that user identity and role to HTTP requests. Because of this, anonymous uploads currently get 401.
-- **Needed for a real upload:** After the access module is merged, the controller must recognize the signed-in administrator. Its current check uses the servlet user principal's name and `isUserInRole("ADMIN")`.
-- **Who handles the connection:** **I'll review and adapt the ingestion side** to Hudson's finished access code and test the roles. Hudson doesn't need to change his implementation just because this document describes the current expectation; I'll coordinate if anything needs agreement.
+- **Access:** Hudson's session implementation supplies the signed-in identity and role to HTTP requests. Anonymous uploads get 401.
+- **Real uploads:** the controller checks the signed-in administrator.
 
 **William - audit logging**
 
 - **Exists now:** The database already has an `audit_entry` table. Ingestion saves upload batches and events.
 - **Connected now:** William's `AuditService` records completed `IMPORT_EVENTS` actions, which admin did the upload, and accepted/rejected/duplicate/alerts counts. The original section here described an older snapshot before his branch was merged; thank you William!! :3
-- **Who handles the connection:** **I'll review William's actual service when it is available and add the ingestion call.** William doesn't have to guess what arguments my code wants or change his work preemptively.
 
 **Brady - example account data and security logs**
 
 - **Exists now:** There are small fictional JSONL files in `sample-data/events/`. Ingestion can match an event's `account_key` to account records **if those records have already been saved**.
 - **Now connected:** Brady's account-context CSV remains separate from event JSONL, but admins can load it with `POST /api/v1/admin/context/import`. Load context before event files for clean identity links. See `docs/administration-development.md` for the actual steps.
 - **Helpful for testing:** Security logs should reuse the exact `account_key` values from the account data so the two datasets can be linked. For example, a login from a terminated account makes a useful future detection test.
-- **Who handles the connection:** **I'll review the datasets and take care of ingestion-side mismatches or integration fixes** as we put the pieces together. Brady can focus on making realistic, consistent sample data.
 
-**Detection, administration, and frontend - remaining project connections**
+**Detection, administration, and frontend**
 
-- **Detection engine:** DET-01 through DET-08 are now evaluated during ingestion, alerts and evidence are saved, and batches finish `COMPLETED`. The logic and limitations are explained in `docs/detection-development.md`. I did the ingestion-side hookup; future alert tuning and perf benchmarks still need love. Account-context CSV loading finally has its own admin API now! :3
-- **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. The new admin API can create users and sources after the very first local administrator is bootstrapped. **I'll help review and fix the ingestion integration** once the administration/access pieces are available.
-- **Frontend:** There's no finished upload screen connected to this endpoint in the snapshot. A future administrator-facing screen can send the same `sourceId` and `file` fields. **I'll check and fix the ingestion API side** when the frontend is hooked up.
-- **Other acceptance work:** Project-required HTTP rate limiting (429), HTTPS for the application, and the 10,000-event import **plus detection** performance check still need system-level integration/testing. These are not complete just because ingestion's unit tests pass. The current Java code limits uploads to **50 MB**, **20,000 lines**, and **65,536 characters per line**. Oversized lines are rejected individually; a file over the upload limit or row-count limit is rejected as a whole.
-
-**Important for everyone:** If something is missing, inconsistent, or breaks when another branch is merged, **I'll review it and handle the necessary ingestion-side fixes myself**. I'll ask questions where our modules need to agree on a shared format or method. Nobody needs to panic, reverse-engineer this guide, or fix their code on my behalf. We're building this together and it'll all mesh in the end dw :3
+- **Detection engine:** DET-01 through DET-08 are now evaluated during ingestion, alerts and evidence are saved, and batches finish `COMPLETED`. The logic and limitations are explained in `docs/detection-development.md`. I did the ingestion-side hookup. Account-context CSV loading finally has its own admin API now! :3
+- **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. The new admin API can create users and sources after the very first local administrator is bootstrapped.
+- **Frontend:** the multipart API accepts `sourceId` and `file` fields.
+- **Upload limits:** The current Java code limits uploads to **50 MB**, **20,000 lines**, and **65,536 characters per line**. Oversized lines are rejected individually; a file over the upload limit or row-count limit is rejected as a whole. See [Performance Acceptance](performance-acceptance.md) for the ingestion benchmark.
 
 ## Where the code lives
 

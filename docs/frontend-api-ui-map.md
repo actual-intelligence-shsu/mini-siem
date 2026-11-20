@@ -1,6 +1,6 @@
 # Frontend screen and API wiring guide :3
 
-This guide maps the React pages and main controls to the existing Spring Boot routes. The frontend team can wire these up while the rest of the acceptance tests are underway. All paths are relative to the same origin, so the browser should call `/api/v1/...` through the Vite proxy or the HTTPS Caddy proxy.
+This guide maps the React pages and main controls to the existing Spring Boot routes. All paths are relative to the same origin, so the browser should call `/api/v1/...` through the Vite proxy or the HTTPS Caddy proxy.
 
 ## Shared behavior on every screen
 
@@ -91,7 +91,7 @@ Show when the dashboard was refreshed. Display severity labels and status text a
 | Retention preview | `GET /api/v1/admin/retention/preview?before=...` | Display `events`, `alerts`, `incidentsAffected` before confirmation |
 | Confirm retention | `POST /api/v1/admin/retention/purge` | JSON with `before`, `expectedEvents`, `expectedAlerts`, `expectedIncidents`, `confirmation:"PURGE"` |
 
-**Backup and restore:** The backend currently exposes `POST /api/v1/admin/backup`, but the HTTPS container cannot launch its host-side backup script as configured. A REST restore route and backup-job list are not present. Keep backup/restore buttons out of the completed UI until the team agrees on and verifies a safe operator workflow. For now, use the operator scripts and the recovery rehearsal.
+**Backup and restore:** The backend currently exposes `POST /api/v1/admin/backup`, but the HTTPS container cannot launch its host-side backup script as configured. A REST restore route and backup-job list are not present. The operator scripts and [recovery rehearsal](recovery-rehearsal.md) describe the supported manual workflow.
 
 ## Testing the wiring
 

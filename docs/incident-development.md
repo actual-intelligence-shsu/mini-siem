@@ -2,7 +2,7 @@
 
 OKAY SO incidents are here now!! we can finally take a suspicious alert and turn it into an actual investigation instead of just staring at a bunch of logs lol
 
-**same disclaimer as always:** this is a guide to what *this branch* adds ONLY. the React Incidents page is a separate thing that the frontend team is working toward rn. plz say smth if u notice a discrepancy or if i forgor anything!!
+**same disclaimer as always:** this guide covers the incident backend. plz say smth if u notice a discrepancy or if i forgor anything!!
 
 ## 1. what's an incident?
 
@@ -175,8 +175,8 @@ For an API demo:
 5. Re-open `GET /api/v1/incidents/{id}` and verify everything persisted. Then open the source alert and see the incident link going back the other direction.
 6. Log in using a second Analyst account and attempt a stale version update. The server should respond with 409 and **keep the first person's work**.
 
-## 9. what still isn't finished
+## 9. scope
 
-We still need the Barbie-themed React Incident page and the frontend API client. Dashboard/report aggregates, CSV exports, admin recovery/retention, browser HTTPS, browser E2E and the big URS performance runs are other workstreams. No automatic incident grouping, no direct arbitrary event-to-incident links, no full assignment notification system, and no user-facing delete incident action are added here bc our lovely little USR doesn't require them and it's WAY more work. Fixed scope = good scope.
+No automatic incident grouping, no direct arbitrary event-to-incident links, no full assignment notification system, and no user-facing delete incident action are added here bc our lovely little USR doesn't require them and it's WAY more work. Fixed scope = good scope.
 
 I tried to keep everything pretty small: mostly plain SQL using the existing `JdbcTemplate`, two classes, and records for the response data. The goal is that we can actually open this code later and fix inevitable issues when it breaks bc perfect code is impossible :3

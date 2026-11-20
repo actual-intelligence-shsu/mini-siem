@@ -30,9 +30,9 @@ The rehearsal is designed for the temporary project. Keep the regular demo datab
 
 ## 3. Recovery work for the application
 
-The backend currently has `POST /api/v1/admin/backup` and records its result in `backup_job` and the audit trail. The implementation launches the host-side `scripts/db-backup.sh` from Java. The HTTPS backend container has no host repository scripts or Docker CLI, so its backup endpoint needs a supported execution approach before the team demonstrates browser-triggered backups. Do not mount the Docker socket into the web-facing backend as a quick workaround.
+The backend currently has `POST /api/v1/admin/backup` and records its result in `backup_job` and the audit trail. The implementation launches the host-side `scripts/db-backup.sh` from Java. The HTTPS backend container has no host repository scripts or Docker CLI, so the host-script backup endpoint is not usable in that container. Do not mount the Docker socket into the web-facing backend as a quick workaround.
 
-The current API has no list-backup-jobs endpoint or restore endpoint. Restoration uses the operator-maintained script with the backend and other writers stopped. Review the remaining administrator workflow with the System Design before signing off REC-01 through REC-03. If the team chooses a narrower operator-managed workflow, record the approved design decision.
+The current API has no list-backup-jobs endpoint or restore endpoint. Restoration uses the operator-maintained script with the backend and other writers stopped.
 
 For a live restore, stop the Spring Boot application and other database writers first. Run the operator script, confirm the selected backup checksum, verify database relationships, and restart the application after checking its health.
 
@@ -40,4 +40,4 @@ For a live restore, stop the Spring Boot application and other database writers 
 
 The current retention code removes selected old events and affected alerts. It keeps incident cases, notes, and audit history, and adds incident notes about removed links. The URS DATA-03 wording also covers controlled removal of old incident and audit records
 
-When you perform the rehearsal, save the console result if u dont mind, the backup/restore steps, database version, and record counts for AC-11. No passwords or dump contents in any screenshots or stuff u save plz!! :3
+The rehearsal output includes record counts and backup/restore results relevant to AC-11. No passwords or dump contents in any screenshots or stuff u save plz!! :3

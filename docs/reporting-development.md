@@ -1,6 +1,6 @@
 # Dashboard + reporting development guide!!!
 
-**Big docs update:** This started as a reporting feature-branch guide. Since then, the repository gained retention tooling, local browser HTTPS, and backend performance/recovery test helpers. The complete React dashboard and final browser acceptance still need integration tho. For the current startup path plz use [First-Time Setup](first-time-setup.md).
+**Big docs update:** This started as a reporting feature-branch guide. Since then, the repository gained retention tooling, local browser HTTPS, and backend performance/recovery test helpers. For the current startup path plz use [First-Time Setup](first-time-setup.md).
 
 This is the backend for the Dashboard/Home and Reports pages!! it reads the SAME events, alerts, and incidents that our other modules already save, so we dont have to make up numbers for the UI.
 
@@ -12,7 +12,7 @@ An **event** is one accepted security log. An **alert** is a suspicious pattern 
 
 Our URS wants a dashboard with open alerts by severity, recent important alerts, incident statuses, and time-based activity trends (FR-22). It also wants multiple reporting periods (FR-23), a refresh timestamp (FR-25), and an export (FR-30). OUT-04 also calls for event AND alert trends. The System Design already planned a `reporting/` package and these endpoints
 
-**What this branch adds:** JSON summary endpoints for the website, plus CSV files for summary, alerts, or incident lists. **What the current main still needs:** the actual Barbie dashboard UI, live browser integration, complete admin backup/restore deployment, and final integrated acceptance evidence. Local HTTPS, retention and backend benchmark tooling have been added since this original reporting branch.
+**What the reporting backend provides:** JSON summary endpoints for the website, plus CSV files for summary, alerts, or incident lists.
 
 ## 2. routes (Analysts and Admins)
 
@@ -122,7 +122,7 @@ Also, titles and reasons are user/data-generated text. We quote CSV fields, repl
 | `ReportingIntegrationTests.java` | Tests exact counts, status rules, bucket boundaries, unknown times, CSV safety and validation against PostgreSQL. |
 | `ReportingHttpIntegrationTests.java` | Checks anonymous 401, real Analyst login, JSON response, CSV headers, and bad parameters. |
 
-## 7. testing (ive done this by the time you see it, but yall plz run it on ur machine too)
+## 7. testing
 
 From the repository root in Git Bash:
 
@@ -135,11 +135,10 @@ set +a
 (cd backend && ./mvnw clean test) && bash scripts/db-smoke-test.sh
 ```
 
-## 8. what still needs doing
+## 8. related guides
 
-- **Frontend:** the actual React Dashboard and Reports pages, chart, filters, refresh button and CSV download links. The backend returns data but it doesnt draw the pretty graphs that everyone actually cares about.
-- **Security/operations:** browser HTTPS, admin-controlled backup/restore and retention with auditing, and evidence that a restore works.
-- **Final acceptance:** the 100k-event / 2k-alert / 100-incident dataset, 10k-event import timing, five concurrent sessions, 60-minute stability, and Playwright browser workflow. (im thinking of doing this after this branch)
-- **Small nice thing to add:** auto-refresh is desirable but not required to finish this backend section!
+- **Frontend:** see [the screen and API guide](frontend-api-ui-map.md) for Dashboard and Reports.
+- **Security/operations:** see [HTTPS Deployment](https-deployment.md) and [Recovery Rehearsal](recovery-rehearsal.md).
+- **Acceptance:** see [Performance Acceptance](performance-acceptance.md) for the scale and concurrency benchmark and [Release Checklist](release-checklist.md) for the URS checks.
 
-We can now do ingestion -> detections -> alerts -> investigations -> incident closure, **AND** ask the backend for real dashboard/report data. Backend is rly almost done now :3
+We can now do ingestion -> detections -> alerts -> investigations -> incident closure, **AND** ask the backend for real dashboard/report data. :3
