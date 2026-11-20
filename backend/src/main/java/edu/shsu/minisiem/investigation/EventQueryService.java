@@ -105,12 +105,8 @@ public class EventQueryService {
             add(where, args, "EXISTS (SELECT 1 FROM alert_event ae "
                     + "WHERE ae.event_id=e.event_id AND ae.alert_id=?)", filters.alertId());
         }
-        String keyword = text(filters.q(), "q", 100);
-        if (keyword != null) {
-            // Fixed a bug here where somebody searching for '_' or '%' would accidentally
-            // match basically every log. Escape LIKE wildcards so they're literal text.
-            String contains = "%" + keyword.replace("!", "!!").replace("%", "!%")
-                    .replace("_", "!_") + "%";
+        String contains = SearchKeyword.containsPattern(filters.q());
+        if (contains != null) {
             where.append(" AND (e.account_key ILIKE ? ESCAPE '!' OR e.host ILIKE ? ESCAPE '!'"
                     + " OR e.domain ILIKE ? ESCAPE '!' OR e.event_type ILIKE ? ESCAPE '!'"
                     + " OR e.outcome ILIKE ? ESCAPE '!' OR s.name ILIKE ? ESCAPE '!'"

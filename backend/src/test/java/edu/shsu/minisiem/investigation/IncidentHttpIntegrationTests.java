@@ -53,6 +53,8 @@ class IncidentHttpIntegrationTests {
             var matches = json.readTree(search.body());
             assertEquals(1, matches.path("totalElements").asInt());
             assertEquals(incidentId.longValue(), matches.path("content").get(0).path("incidentId").asLong());
+            assertEquals(200, get(second, "/api/v1/incidents?q=" + "x".repeat(100)).statusCode());
+            assertEquals(400, get(second, "/api/v1/incidents?q=" + "x".repeat(101)).statusCode());
             assertEquals("OPEN", json.readTree(get(second, "/api/v1/incidents/" + incidentId).body())
                     .path("incident").path("status").asText());
             assertEquals(1, json.readTree(get(first, "/api/v1/alerts/" + firstAlert).body())
