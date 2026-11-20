@@ -37,6 +37,8 @@ public class EventQueryService {
 
     public record EventPage(List<EventSummary> content, int page, int size, long totalElements) { }
 
+    public record FilterOptions(List<String> categories, List<String> outcomes, List<String> eventTypes) { }
+
     public record ContextAtImport(long revisionId, String status, String department,
                                   boolean privileged, OffsetDateTime effectiveAt) { }
 
@@ -103,16 +105,14 @@ public class EventQueryService {
             add(where, args, "EXISTS (SELECT 1 FROM alert_event ae "
                     + "WHERE ae.event_id=e.event_id AND ae.alert_id=?)", filters.alertId());
         }
-        String keyword = text(filters.q(), "q", 100);
-        if (keyword != null) {
-            // Fixed a bug here where somebody searching for '_' or '%' would accidentally
-            // match basically every log. Escape LIKE wildcards so they're literal text.
-            String contains = "%" + keyword.replace("!", "!!").replace("%", "!%")
-                    .replace("_", "!_") + "%";
+        // Search across event and source fields
+        String contains = SearchKeyword.containsPattern(filters.q());
+        if (contains != null) {
             where.append(" AND (e.account_key ILIKE ? ESCAPE '!' OR e.host ILIKE ? ESCAPE '!'"
                     + " OR e.domain ILIKE ? ESCAPE '!' OR e.event_type ILIKE ? ESCAPE '!'"
-                    + " OR e.outcome ILIKE ? ESCAPE '!' OR s.name ILIKE ? ESCAPE '!')");
-            for (int i = 0; i < 6; i++) args.add(contains);
+                    + " OR e.outcome ILIKE ? ESCAPE '!' OR s.name ILIKE ? ESCAPE '!'"
+                    + " OR host(e.src_ip) ILIKE ? ESCAPE '!')");
+            for (int i = 0; i < 7; i++) args.add(contains);
         }
 
         String joined = " FROM event e JOIN source s ON s.source_id=e.source_id";
@@ -127,6 +127,15 @@ public class EventQueryService {
                  ORDER BY e.occurred_at DESC NULLS LAST, e.event_id DESC LIMIT ? OFFSET ?
                 """, (rs, row) -> summary(rs), pageArgs.toArray());
         return new EventPage(content, filters.page(), filters.size(), count == null ? 0 : count);
+    }
+
+    @Transactional(readOnly = true)
+    // Read distinct values for the event filter menus
+    public FilterOptions filterOptions() {
+        return new FilterOptions(
+                jdbc.queryForList("SELECT DISTINCT category FROM event ORDER BY category", String.class),
+                jdbc.queryForList("SELECT DISTINCT outcome FROM event ORDER BY outcome", String.class),
+                jdbc.queryForList("SELECT DISTINCT event_type FROM event ORDER BY event_type", String.class));
     }
 
     @Transactional(readOnly = true)

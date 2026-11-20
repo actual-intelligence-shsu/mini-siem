@@ -21,11 +21,13 @@ public class BackupController {
         this.backupService = backupService;
     }
 
+    // List saved backup files
     @GetMapping
     public List<BackupService.StoredBackup> listBackups() {
         return backupService.listBackups();
     }
 
+    // Create a backup with an optional name
     @PostMapping
     public ResponseEntity<BackupService.BackupResult> createBackup(
             @AuthenticationPrincipal UserPrincipal principal,

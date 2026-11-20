@@ -155,6 +155,7 @@ html, body {
   flex-shrink: 0;
 }
 
+/* CSV export button states */
 .export-csv-button:not(:disabled):hover {
   background-color: #C91878;
 }
@@ -164,6 +165,7 @@ html, body {
   cursor: default;
 }
 
+/* Report loading and error messages */
 .report-feedback {
   margin: 0.5rem 1%;
   color: #97135B;
@@ -278,6 +280,7 @@ html, body {
   color: #97135B;
 }
 
+/* Category counting note */
 .report-category-table caption {
   caption-side: bottom;
   padding: 0.35rem 0.5rem;
@@ -412,6 +415,7 @@ html, body {
   height: auto;
 }
 
+/* Severity chart empty state */
 .severity-donut-label span {
   color: #97135B;
   font-family: 'Passion One', sans-serif;

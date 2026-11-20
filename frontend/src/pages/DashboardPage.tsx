@@ -6,6 +6,7 @@ import {
   CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
 
+// Dashboard API response
 type DashboardSummary = {
   alertCount: number
   alertsBySeverity: Partial<Record<'CRITICAL' | 'HIGH' | 'MEDIUM', number>>
@@ -25,6 +26,7 @@ export default function DashboardPage() {
   const [error, setError] = useState('')
   const [needsSignIn, setNeedsSignIn] = useState(false)
 
+  // Load the seven-day dashboard summary
   useEffect(() => {
     const controller = new AbortController()
 
@@ -61,6 +63,7 @@ export default function DashboardPage() {
   if (error) return <p role="alert">{error}</p>
   if (!summary) return <p role="status">Loading</p>
 
+  // Prepare alert, incident, and chart values for display
   const { alertsBySeverity, incidentsByStatus, recentHighAlerts, trend } = summary
   const inProgress = (incidentsByStatus.INVESTIGATING ?? 0) + (incidentsByStatus.CONTAINED_MONITORED ?? 0)
 

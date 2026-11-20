@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 # Backups contain passwords, security logs, and audit history. Keep them private.
 umask 077
 
+# Optional label for the timestamped backup filename
 label=${1:-}
 if [[ $# -gt 1 || ( -n "$label" && ! "$label" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$ ) ]]; then
   echo 'Usage: scripts/db-backup.sh [backup-name]' >&2

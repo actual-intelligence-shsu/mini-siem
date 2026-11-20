@@ -68,8 +68,9 @@ public class IncidentService {
         if (status != null && !status.isBlank()) { where.append(" AND i.status=?"); args.add(status); }
         if (severity != null && !severity.isBlank()) { where.append(" AND i.severity=?"); args.add(severity); }
         if (ownerId != null) { where.append(" AND i.owner_id=?"); args.add(ownerId); }
-        if (q != null && !q.isBlank()) {
-            String contains = "%" + q.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        // Apply keyword matching before the count and page queries
+        String contains = SearchKeyword.containsPattern(q);
+        if (contains != null) {
             where.append("""
                      AND (('INC-' || lpad(i.incident_id::text, greatest(3, length(i.incident_id::text)), '0')) ILIKE ? ESCAPE '!'
                           OR i.title ILIKE ? ESCAPE '!'
@@ -89,6 +90,7 @@ public class IncidentService {
     @Transactional(readOnly = true)
     public Detail get(long id) {
         Summary incident = find(id);
+        // Load the incident description, resolution, and creator
         DetailFields fields = jdbc.queryForObject("""
                 SELECT i.description, i.resolution, u.username AS created_by_username
                   FROM incident i JOIN app_user u ON u.user_id=i.created_by

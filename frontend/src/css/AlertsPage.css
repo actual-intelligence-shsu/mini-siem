@@ -57,7 +57,7 @@
 .stat-card p {
     margin: 2px 0 0;
     font-size: 44px;
-    -webkit-text-stroke: 2px #E0218A
+    -webkit-text-stroke: 2px #E0218A;
     font-weight: bold;
 }
 
@@ -110,7 +110,7 @@
     font-family: 'Pacifico', cursive;
     font-size: 16px;
     width: 100%;
-    box-sizing: bordr-box;
+    box-sizing: border-box;
 }
 
 .alert-filters input::placeholder{
@@ -122,6 +122,22 @@
 .alert-list{
     margin-top: 24px;
     width: 100%;
+}
+
+/* Scrollable alert records */
+.alert-table-scroll {
+    overflow-x: auto;
+}
+
+/* Queue loading and error messages */
+.alert-feedback:not(:empty) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: #631034;
+    font-family: 'Passion One', sans-serif;
 }
 
 .alert-list table{
@@ -151,6 +167,11 @@
     font-size: 13px;
     font-weight: 600;
     border-bottom: 1px solid #F18DBC;
+}
+
+/* Alert reason column */
+.alert-list .alert-reason-heading {
+    text-align: center;
 }
 
 .alert-list h2{
