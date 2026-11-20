@@ -4,6 +4,7 @@ export type User = {
   role: 'ADMIN' | 'ANALYST'
 }
 
+// CSRF headers for requests that change session state
 export async function getCsrf() {
   const response = await fetch('/api/v1/session/csrf', { credentials: 'include' })
   if (!response.ok) throw new Error(`Could not get a session token (HTTP ${response.status}).`)
@@ -11,6 +12,7 @@ export async function getCsrf() {
   return { [headerName]: token }
 }
 
+// Sign in with credentials
 export async function get_user_login(username: string, password: string): Promise<User> {
   const csrf = await getCsrf()
   const response = await fetch('/api/v1/session/login', {
@@ -25,6 +27,7 @@ export async function get_user_login(username: string, password: string): Promis
   return response.json()
 }
 
+// End the current session
 export async function get_user_logout() {
   const csrf = await getCsrf()
   const response = await fetch('/api/v1/session/logout', {
@@ -37,6 +40,7 @@ export async function get_user_logout() {
   }
 }
 
+// Look up the current session
 export async function get_user_info(signal?: AbortSignal): Promise<User | null> {
   const response = await fetch('/api/v1/session/me', { credentials: 'include', signal })
   if (response.status === 401) return null

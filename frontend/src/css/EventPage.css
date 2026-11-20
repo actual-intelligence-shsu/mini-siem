@@ -141,6 +141,7 @@
   cursor: pointer;
 }
 
+/* Filter options error and retry controls */
 .event-filter-error {
   margin-top: 0.75rem;
   color: #631034;
@@ -243,6 +244,7 @@
 }
 
 .event-table thead,
+/* Event table layout */
 .event-table tbody {
   display: block;
   scrollbar-gutter: stable;
@@ -297,6 +299,7 @@
   background-color: #FABADA52;
 }
 
+/* Event pagination controls */
 .event-table-footer td {
   text-align: center;
   -webkit-text-stroke: 0;
