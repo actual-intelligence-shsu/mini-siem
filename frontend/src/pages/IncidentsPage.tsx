@@ -35,8 +35,14 @@ type IncidentDetail = {
   description: string | null
   resolutionSummary: string | null
   createdByUsername?: string
-  alerts: { alertId: number; ruleId: string; severity: string; reason: string }[]
+  alerts: LinkedAlert[]
   notes: { noteId: number; authorUsername: string; body: string; createdAt: string }[]
+}
+
+type LinkedAlert = { alertId: number; ruleId: string; severity: string; reason: string }
+
+function linkedAlertLabel(id: number) {
+  return `ALT-${String(id).padStart(4, '0')}`
 }
 
 // Authenticated incident API requests
@@ -311,18 +317,76 @@ function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
 function NewIncident({ onClose }: { onClose: () => void }) {
   const dialog = useIncidentDialog()
   const [alertInput, setAlertInput] = useState('')
-  const [alerts, setAlerts] = useState<number[]>([])
+  const [alerts, setAlerts] = useState<LinkedAlert[]>([])
+  const [keyword, setKeyword] = useState('')
+  const [suggestions, setSuggestions] = useState<{ keyword: string; alerts: LinkedAlert[]; error?: string }>()
+  const [lookupError, setLookupError] = useState('')
+  const [lookingUp, setLookingUp] = useState(false)
+  const lookup = useRef<AbortController | null>(null)
   const [noteInput, setNoteInput] = useState('')
   const [notes, setNotes] = useState<string[]>([])
-  const alertId = Number(alertInput)
-  const canAddAlert = /^\d+$/.test(alertInput) && Number.isSafeInteger(alertId)
-    && alertId > 0 && !alerts.includes(alertId)
+  const query = alertInput.trim()
+  const idMatch = /^(?:ALT-)?(\d+)$/i.exec(query)
+  const alertId = Number(idMatch?.[1])
+  const duplicate = alerts.some(alert => alert.alertId === alertId)
+  const canAddAlert = Number.isSafeInteger(alertId) && alertId > 0 && !duplicate && !lookingUp
+  const matches = suggestions?.keyword === query ? suggestions : undefined
 
-  function addAlert(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!canAddAlert) return
-    setAlerts(current => [...current, alertId])
+  // Search the alert queue after a typing pause and ignore superseded requests.
+  useDebouncedSearch(alertInput, keyword, setKeyword)
+
+  useEffect(() => {
+    if (!keyword) return
+    const controller = new AbortController()
+    const search = /^(?:ALT-)?0*(\d+)$/i.exec(keyword)?.[1] ?? keyword
+    const params = new URLSearchParams({ q: search, size: '8' })
+    void requestIncidentJson<{ content: LinkedAlert[] }>(`/alerts?${params}`, 'Could not search alerts', {
+      signal: controller.signal,
+    }).then(result => {
+      if (!controller.signal.aborted) setSuggestions({ keyword, alerts: result.content })
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setSuggestions({ keyword, alerts: [], error: error instanceof Error ? error.message : 'Could not search alerts.' })
+      }
+    })
+    return () => controller.abort()
+  }, [keyword])
+
+  useEffect(() => () => lookup.current?.abort(), [])
+
+  function linkAlert(alert: LinkedAlert) {
+    setAlerts(current => current.some(item => item.alertId === alert.alertId) ? current : [...current, alert])
     setAlertInput('')
+    setLookupError('')
+  }
+
+  // Verify a manually entered ID before adding it to the draft.
+  async function addAlert(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!canAddAlert || lookup.current) return
+    const suggestion = matches?.alerts.find(alert => alert.alertId === alertId)
+    if (suggestion) {
+      linkAlert(suggestion)
+      return
+    }
+
+    const controller = new AbortController()
+    lookup.current = controller
+    setLookingUp(true)
+    setLookupError('')
+    try {
+      const result = await requestIncidentJson<{ alert: LinkedAlert }>(
+        `/alerts/${alertId}`, `Could not find ${linkedAlertLabel(alertId)}`, { signal: controller.signal },
+      )
+      if (!controller.signal.aborted) linkAlert(result.alert)
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setLookupError(error instanceof Error ? error.message : 'Could not load alert.')
+      }
+    } finally {
+      lookup.current = null
+      if (!controller.signal.aborted) setLookingUp(false)
+    }
   }
 
   function addNote(event: FormEvent<HTMLFormElement>) {
@@ -362,18 +426,52 @@ function NewIncident({ onClose }: { onClose: () => void }) {
               <h3 className="linked-alerts-heading" id="new-linked-alerts">Linked Alerts</h3>
               <form onSubmit={addAlert}>
                 <label htmlFor="new-alert-id">Alert ID</label>
-                <input id="new-alert-id" inputMode="numeric" placeholder="Insert ID" value={alertInput}
-                  onChange={event => setAlertInput(event.target.value)} />
-                <button type="submit" disabled={!canAddAlert} aria-label="Link alert">+</button>
+                <input id="new-alert-id" placeholder="Insert ID" value={alertInput} maxLength={searchMaxLength}
+                  disabled={lookingUp} autoComplete="off" aria-controls="new-alert-suggestions"
+                  onChange={event => {
+                    setAlertInput(event.target.value)
+                    setLookupError('')
+                  }} />
               </form>
+            </div>
+            <div className="new-alert-suggestions" id="new-alert-suggestions">
+              {query && !lookingUp && !lookupError && (matches?.error
+                ? <p role="status">{matches.error}</p>
+                : !matches
+                  ? <p role="status">Searching alerts…</p>
+                  : matches.alerts.length === 0
+                    ? <p role="status">No matching alerts.</p>
+                    : <ul aria-label="Matching alerts">
+                        {matches.alerts.map(alert => {
+                          const linked = alerts.some(item => item.alertId === alert.alertId)
+                          return (
+                            <li key={alert.alertId}>
+                              <button type="button" disabled={linked} onClick={() => linkAlert(alert)}>
+                                <strong>{linkedAlertLabel(alert.alertId)} · {alert.ruleId}</strong>
+                                <span>{linked ? 'Already linked' : alert.reason}</span>
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>)}
+              {lookingUp && <p role="status">Looking up alert…</p>}
+              {lookupError && <p role="alert">{lookupError}</p>}
             </div>
             <div className="linked-alerts-list">
               {alerts.length === 0 && <p className="incidents-empty">No linked alerts.</p>}
-              {alerts.map(id => (
-                <div className="linked-alert-card" key={id}>
-                  <span className="linked-alert-name">ALT-{String(id).padStart(4, '0')}</span>
-                  <button className="incident-action" type="button" aria-label={`Remove alert ${id}`}
-                    onClick={() => setAlerts(current => current.filter(alert => alert !== id))}>−</button>
+              {alerts.map(alert => (
+                <div className="linked-alert-card" key={alert.alertId}>
+                  <div className="linked-alert-info">
+                    <div className="linked-alert-name">{linkedAlertLabel(alert.alertId)} · {alert.ruleId}</div>
+                    <div className="linked-alert-description">{alert.reason}</div>
+                  </div>
+                  <div className="linked-alert-actions">
+                    <span className={`linked-alert-severity ${alert.severity.toLowerCase()}`}>{alert.severity}</span>
+                    <button className="remove-linked-alert" type="button" aria-label={`Remove ${linkedAlertLabel(alert.alertId)}`}
+                      onClick={() => setAlerts(current => current.filter(item => item.alertId !== alert.alertId))}>
+                      <span aria-hidden="true">−</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
