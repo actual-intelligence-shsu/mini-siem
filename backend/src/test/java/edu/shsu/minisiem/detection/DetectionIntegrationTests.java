@@ -66,7 +66,10 @@ class DetectionIntegrationTests {
                 Long.class, key);
         AuditService audit = mock(AuditService.class);
         AlertController api = new AlertController(jdbc, audit, json);
-        assertEquals(5, api.detail(alertId).evidence().size());
+        var evidence = api.detail(alertId).evidence();
+        assertEquals(5, evidence.size());
+        assertTrue(evidence.stream().allMatch(event -> event.contextAtImport() != null
+                && "TERMINATED".equals(event.contextAtImport().status())));
         assertEquals(1, api.queue(0, 25, null, null, "DET-01", key, null, null, null, "newest").totalElements());
         // Verify keyword filtering and severity ordering
         var search = api.queue(0, 25, "NEW", null, null, key, null, null, "det-0", "severity");
