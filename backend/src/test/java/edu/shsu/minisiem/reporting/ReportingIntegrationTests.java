@@ -154,6 +154,7 @@ class ReportingIntegrationTests {
         return reports.range("24h", FROM, TO);
     }
 
+    // Fixtures for reporting totals, category counts, and trends
     private long event(long batch, long source, String category, String quality, OffsetDateTime occurred,
                        OffsetDateTime received) {
         String hash = UUID.randomUUID().toString().replace("-", "")

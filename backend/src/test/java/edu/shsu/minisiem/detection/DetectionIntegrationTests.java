@@ -67,7 +67,17 @@ class DetectionIntegrationTests {
         AuditService audit = mock(AuditService.class);
         AlertController api = new AlertController(jdbc, audit, json);
         assertEquals(5, api.detail(alertId).evidence().size());
-        assertEquals(1, api.queue(0, 25, null, null, "DET-01", key, null, null).totalElements());
+        assertEquals(1, api.queue(0, 25, null, null, "DET-01", key, null, null, null, "newest").totalElements());
+        // Verify keyword filtering and severity ordering
+        var search = api.queue(0, 25, "NEW", null, null, key, null, null, "det-0", "severity");
+        assertEquals(6, search.totalElements());
+        assertEquals("HIGH", search.content().getFirst().severity());
+        assertEquals("MEDIUM", search.content().getLast().severity());
+        var byLabel = api.queue(0, 25, null, null, null, key, null, null,
+                String.format("ALT-%03d", alertId), "oldest");
+        assertEquals(alertId, byLabel.content().getFirst().alertId());
+        assertEquals(0, api.queue(0, 25, null, null, null, key, null, null, "%", "newest").totalElements());
+        assertTrue(api.summary().ruleIds().contains("DET-08"));
         var changed = api.changeStatus(alertId, new AlertController.StatusChange("IN_REVIEW", null, 1),
                 new UserPrincipal(userId, admin, "ADMIN", true));
         assertEquals("IN_REVIEW", changed.alert().status());

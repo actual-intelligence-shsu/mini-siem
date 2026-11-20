@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import type { FormEvent } from 'react'
 import { getCsrf } from '../api/auth'
 import '../css/IncidentsPage.css'
 
+// Incident status labels and API response types
 const incidentStatuses = {
   OPEN: 'Open',
   INVESTIGATING: 'Investigating',
@@ -36,6 +38,7 @@ type IncidentDetail = {
   notes: { noteId: number; authorUsername: string; body: string; createdAt: string }[]
 }
 
+// Authenticated incident API requests
 async function requestIncidentJson<T>(path: string, errorMessage: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1${path}`, { ...options, credentials: 'include' })
   if (response.status === 401) throw new Error('Sign in to access incidents.')
@@ -45,6 +48,7 @@ async function requestIncidentJson<T>(path: string, errorMessage: string, option
   return response.json()
 }
 
+// Submit an investigation note with CSRF protection
 async function addIncidentNote(incidentId: number, body: string) {
   const csrfHeaders = await getCsrf()
   return requestIncidentJson<IncidentDetail>(`/incidents/${incidentId}/notes`, 'Could not save note', {
@@ -57,6 +61,7 @@ async function addIncidentNote(incidentId: number, body: string) {
   })
 }
 
+// Fetch a page of filtered incidents
 async function listIncidents(
   { page, size, status, search }: { page: number; size: number; status?: IncidentStatus; search?: string },
   signal: AbortSignal,
@@ -71,6 +76,7 @@ async function listIncidents(
   return response.json()
 }
 
+// Collect all matching incident pages for the table
 async function listAllIncidents(
   { status, search }: { status?: IncidentStatus; search: string },
   signal: AbortSignal,
@@ -95,6 +101,7 @@ function incidentLabel(id: number) {
   return `INC-${String(id).padStart(3, '0')}`
 }
 
+// Incident details and investigation notes dialog
 function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
   incidentId: number
   onClose: () => void
@@ -126,6 +133,7 @@ function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
     return () => controller.abort()
   }, [incidentId, retry])
 
+  // Save the note and update the open incident
   async function saveNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const body = newNote.trim()
@@ -301,18 +309,14 @@ export default function IncidentsPage() {
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(null)
   const [noteRevision, setNoteRevision] = useState(0)
 
-  useEffect(() => {
-    const next = searchTerm.trim()
-    if (next === search) return
+  const applySearch = useCallback((keyword: string) => {
+    setListing(null)
+    setListError('')
+    setSearch(keyword)
+  }, [])
+  useDebouncedSearch(searchTerm, search, applySearch)
 
-    const timeout = window.setTimeout(() => {
-      setListing(null)
-      setListError('')
-      setSearch(next)
-    }, 250)
-    return () => window.clearTimeout(timeout)
-  }, [searchTerm, search])
-
+  // Load incidents for the selected status and search
   useEffect(() => {
     const controller = new AbortController()
     const status = statusFilter === 'ALL' ? undefined : statusFilter
@@ -330,6 +334,7 @@ export default function IncidentsPage() {
     return () => controller.abort()
   }, [revision, noteRevision, statusFilter, search])
 
+  // Load counts independently of the table filters
   useEffect(() => {
     const controller = new AbortController()
     void Promise.all(countedStatuses.map(async status => {
@@ -370,9 +375,10 @@ export default function IncidentsPage() {
       {/*!!!!!!!!!!!!!SEARCH BAR!!!!!!!!!!!!!*/}
       <div className="incidents-search">
         <input
-          type="text"
+          type="search"
           placeholder="Search incident ID, title, owner..."
           aria-label="Search incidents"
+          maxLength={searchMaxLength}
           value={searchTerm}
           onChange={event => setSearchTerm(event.target.value)}
         />

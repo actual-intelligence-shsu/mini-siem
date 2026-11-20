@@ -26,6 +26,7 @@ class BackupTest {
 
     @MockitoBean AuditService auditService;
 
+    // Verify the backup file and successful job record
     @Test
     void createsBackupAndMarksJobSucceeded() throws Exception {
         String username = "backup_test_" + UUID.randomUUID().toString().replace("-", "");

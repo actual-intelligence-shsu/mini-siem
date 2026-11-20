@@ -1,3 +1,4 @@
+/* Application shell */
 .dashboard {
   min-height: 100vh;
   background-color: #FABADA;
@@ -5,6 +6,7 @@
   flex-direction: column;
 }
 
+/* Top bar and page title */
 .topbar {
   background-color: #D55694;
   color: #FFECF6;
@@ -53,6 +55,7 @@
   flex: 1;
 }
 
+/* Sidebar navigation */
 .sidebar {
   width: 44px;
   background-color: #E46FB1;
@@ -113,6 +116,7 @@
   background-color: #f58bc3;
 }
 
+/* Refresh controls */
 .header-actions {
   display: flex;
   align-items: flex-end;

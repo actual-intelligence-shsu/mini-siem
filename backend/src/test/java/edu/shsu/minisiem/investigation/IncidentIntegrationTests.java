@@ -90,6 +90,7 @@ class IncidentIntegrationTests {
                 new IncidentService.Edit(4, null, null, null, null, secondAnalyst, null, null)));
     }
 
+    // Verify that search filters both the page and the total count
     @Test
     void searchesIncidentsBeforePaginationAndCountsOnlyMatches() {
         String prefix = UUID.randomUUID().toString();
@@ -185,7 +186,7 @@ class IncidentIntegrationTests {
     void pagingAndFilterValidation() {
         long id = create();
         assertEquals(id, incidents.list(0, 1, "OPEN", "HIGH", actor).content().getFirst().incidentId());
-        assertEquals(0, incidents.list(1, 1, "OPEN", "HIGH", null).content().size());
+        assertEquals(0, incidents.list(1, 1, "OPEN", "HIGH", actor).content().size());
         assertEquals(1, incidents.list(0, 1, "OPEN", "HIGH", actor).totalElements());
         bad(() -> incidents.list(-1, 10, null, null, null));
         bad(() -> incidents.list(0, 101, null, null, null));
