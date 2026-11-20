@@ -20,6 +20,7 @@ type MainPageLayoutProps = {
 }
 
 function MainPageLayout({ title, icon, children, isAdmin, signingOut, onSignOut }: MainPageLayoutProps) {
+  // Refresh timestamp and elapsed time
   const [lastRefreshTime] = useState(
     () => Date.now() //initial timer
   )
@@ -77,6 +78,7 @@ function MainPageLayout({ title, icon, children, isAdmin, signingOut, onSignOut 
 
       <div className="dashboard-body">
 
+        {/* Primary navigation and sign-out action */}
         <nav className="sidebar">
           <NavLink to="/dashboard" className="sidebar-button">
             <img src={home_icon} alt="Home" />

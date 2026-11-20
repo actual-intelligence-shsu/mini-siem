@@ -53,6 +53,7 @@ public class AuditController {
                 predicates.add(builder.equal(root.get("targetId"), targetId));
             if (targetType != null && !targetType.isBlank())
                 predicates.add(builder.equal(root.get("targetType"), targetType));
+            // Match the audit keyword across multiple fields
             if (q != null && !q.isBlank()) {
                 String pattern = "%" + q.strip().toLowerCase(Locale.ROOT)
                         .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";

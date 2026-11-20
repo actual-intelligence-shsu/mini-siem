@@ -65,6 +65,7 @@ class EventHttpIntegrationTests {
                     json.writeValueAsString(Map.of("username", username,
                             "password", "local-analyst-test-password")), token);
             assertEquals(200, login.statusCode(), login.body());
+            // Verify an analyst can retrieve event filter values
             var options = get(analyst, "/api/v1/events/filter-options");
             assertEquals(200, options.statusCode(), options.body());
             var filters = json.readTree(options.body());

@@ -134,6 +134,7 @@ class EventQueryIntegrationTests {
 
     @Test
     void keywordSearchEscapesSqlWildcardsAndMatchesPlainText() {
+        // Verify keyword search treats percent as a literal
         var percent = new EventQueryService.Filters(0, 25, null, null, null, batchId,
                 null, null, null, null, null, null, null, null, null, null, null, "%");
         assertEquals(firstId, service.search(percent).content().getFirst().eventId());

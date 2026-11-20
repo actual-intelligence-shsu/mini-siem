@@ -27,6 +27,7 @@ type AdminCounts = {
   logSources: number
   activeRules: number
 }
+// Administration tool shortcuts
 const tools = [
   'Import Logs',
   'Sources',
@@ -45,6 +46,7 @@ type ImportResult = {
   detectionStatus: string
 }
 
+// Log source selection and file upload
 function ImportLogs({
   sources,
   onImport,
@@ -193,6 +195,7 @@ type TrendDay = {
   alerts: number
 }
 
+// Event and alert activity chart
 function EventAlertTrends({ data }: { data: TrendDay[] }) {
   const axisLabel = {
     fill: '#c42771',
@@ -288,6 +291,7 @@ type AdminUser = {
   active: boolean
 }
 
+// Fit directory preview rows to the available space
 function useDirectoryPreview(extraHeight: number) {
   const table = useRef<HTMLTableElement>(null)
   const [extraRows, setExtraRows] = useState(0)
@@ -315,6 +319,7 @@ function directoryPreview<T extends { active: boolean }>(entries: T[], extraRows
   return [...active, ...entries.filter(entry => !entry.active)].slice(0, limit)
 }
 
+// User account directory
 function UserAccounts({
   users,
   onAddUser,
@@ -393,6 +398,7 @@ function UserAccounts({
     </section>
   )
 }
+// Recent audit activity and full log table
 function RecentAdminActivity({ activities, full = false, children, footer, emptyMessage }: {
   activities: AdminActivity[] | null
   full?: boolean
@@ -456,6 +462,7 @@ type LogSource = {
   active: boolean
 }
 
+// Log source directory
 function LogSources({
   sources,
   onAddSource,
@@ -562,6 +569,7 @@ function maximumRuleValue(setting: string) {
   return 100000
 }
 
+// Numeric controls for detection rule settings
 function RuleNumberInput({ id, setting, value, disabled }: {
   id: string
   setting: string
@@ -612,6 +620,7 @@ function parseRuleSetting(setting: string, text: string): RuleSettingValue {
   return value
 }
 
+// Detection rule settings and updates
 function DetectionRules({
   rules,
   onSave,
@@ -813,6 +822,7 @@ async function loadAdminDirectory<T, K extends string>(key: K, signal: AbortSign
   }
 }
 
+// Shared administration tool dialog
 function AdminToolDialog({ name, onClose, children }: {
   name: AdminDialogName
   onClose: () => void
@@ -851,6 +861,7 @@ function AdminToolDialog({ name, onClose, children }: {
   )
 }
 
+// Paginated audit log search
 function FullAuditLog() {
   const [query, setQuery] = useState({ page: 0, text: '', date: '' })
   const { page, text, date } = query
@@ -929,6 +940,7 @@ function FullAuditLog() {
   )
 }
 
+// Load data for the administration overview
 async function loadOverview(signal: AbortSignal): Promise<AdminOverview> {
   const [users, sources, rules, audit, events, dashboard] = await Promise.all([
     loadAdminDirectory<{
@@ -989,6 +1001,7 @@ async function loadOverview(signal: AbortSignal): Promise<AdminOverview> {
   }
 }
 
+// Shared form for creating administration records
 function CreateAdminRecord({ heading, label, onSave, children, initiallyOpen = false, onFormHeightChange }: {
   heading: ReactNode
   label: string
@@ -1076,6 +1089,7 @@ async function requestJson<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json()
 }
 
+// Send authenticated administration writes
 async function writeWithCsrf<T>(
   path: string,
   payload: FormData | Record<string, FormDataEntryValue | RuleSettingValue | boolean | null>,
@@ -1120,6 +1134,7 @@ function initialEffectiveTime(context: AccountContext | 'new') {
   return new Date(earliest - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
+// Account context lookup and editing
 function AccountContextsPanel({ onSaved }: { onSaved: () => void }) {
   const csvInput = useRef<HTMLInputElement>(null)
   const [page, setPage] = useState(0)
@@ -1341,6 +1356,7 @@ function AccountContextsPanel({ onSaved }: { onSaved: () => void }) {
   )
 }
 
+// Named backups and restore commands
 function BackupRestore({ onBackup }: { onBackup: () => void }) {
   const [backups, setBackups] = useState<{ filename: string }[] | null>(null)
   const [selected, setSelected] = useState('')

@@ -105,6 +105,7 @@ public class EventQueryService {
             add(where, args, "EXISTS (SELECT 1 FROM alert_event ae "
                     + "WHERE ae.event_id=e.event_id AND ae.alert_id=?)", filters.alertId());
         }
+        // Search across event and source fields
         String contains = SearchKeyword.containsPattern(filters.q());
         if (contains != null) {
             where.append(" AND (e.account_key ILIKE ? ESCAPE '!' OR e.host ILIKE ? ESCAPE '!'"
@@ -129,6 +130,7 @@ public class EventQueryService {
     }
 
     @Transactional(readOnly = true)
+    // Read distinct values for the event filter menus
     public FilterOptions filterOptions() {
         return new FilterOptions(
                 jdbc.queryForList("SELECT DISTINCT category FROM event ORDER BY category", String.class),

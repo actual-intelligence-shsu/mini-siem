@@ -124,10 +124,12 @@
     width: 100%;
 }
 
+/* Scrollable alert records */
 .alert-table-scroll {
     overflow-x: auto;
 }
 
+/* Queue loading and error messages */
 .alert-feedback:not(:empty) {
     display: flex;
     align-items: center;
@@ -167,6 +169,7 @@
     border-bottom: 1px solid #F18DBC;
 }
 
+/* Alert reason column */
 .alert-list .alert-reason-heading {
     text-align: center;
 }

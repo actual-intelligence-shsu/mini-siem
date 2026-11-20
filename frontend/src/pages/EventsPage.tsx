@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import '../css/EventPage.css'
 
+// Event API response and filter option types
 type EventRow = {
   eventId: number
   occurredAt: string | null
@@ -38,6 +39,7 @@ const eventTime = new Intl.DateTimeFormat(undefined, {
   timeStyle: 'medium',
 })
 
+// Authenticated event API requests
 async function requestEvents<T>(path: string, label: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(`/api/v1/events${path}`, { credentials: 'include', signal })
   if (response.status === 401) throw new Error('Sign in to view events.')
@@ -47,6 +49,7 @@ async function requestEvents<T>(path: string, label: string, signal: AbortSignal
   return response.json()
 }
 
+// Convert form fields to API query parameters
 function eventFilters(form: HTMLFormElement) {
   const fields = new FormData(form)
   const filters = new URLSearchParams()
@@ -76,6 +79,7 @@ export default function EventsPage() {
   const [optionsError, setOptionsError] = useState('')
   const [optionsRetry, setOptionsRetry] = useState(0)
 
+  // Load available filter options
   useEffect(() => {
     const controller = new AbortController()
     void requestEvents<EventFilterOptions>('/filter-options', 'event filter options', controller.signal).then(next => {
@@ -88,6 +92,7 @@ export default function EventsPage() {
     return () => controller.abort()
   }, [optionsRetry])
 
+  // Load event rows and append additional pages
   useEffect(() => {
     const controller = new AbortController()
     const query = new URLSearchParams(request.filters)
@@ -112,6 +117,7 @@ export default function EventsPage() {
     return () => controller.abort()
   }, [request])
 
+  // Apply search and filters from page one
   const applySearch = useCallback((search: string, filters?: string) => {
     setResult(null)
     setError('')
