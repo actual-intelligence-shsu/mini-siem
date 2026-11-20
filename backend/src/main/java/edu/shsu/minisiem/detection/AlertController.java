@@ -2,6 +2,7 @@ package edu.shsu.minisiem.detection;
 
 import edu.shsu.minisiem.access.UserPrincipal;
 import edu.shsu.minisiem.administration.service.AuditService;
+import edu.shsu.minisiem.investigation.SearchKeyword;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -103,12 +104,8 @@ public class AlertController {
         }
         if (from != null) { where.append(" AND created_at >= ?"); args.add(from); }
         if (to != null) { where.append(" AND created_at <= ?"); args.add(to); }
-        if (q != null && !q.isBlank()) {
-            String keyword = q.strip();
-            if (keyword.length() > 100) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Alert search is limited to 100 characters");
-            }
-            String contains = "%" + keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        String contains = SearchKeyword.containsPattern(q);
+        if (contains != null) {
             where.append("""
                      AND (rule_id ILIKE ? ESCAPE '!' OR entity_key ILIKE ? ESCAPE '!'
                           OR reason ILIKE ? ESCAPE '!' OR alert_id::text LIKE ? ESCAPE '!'

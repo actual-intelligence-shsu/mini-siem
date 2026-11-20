@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import '../css/AlertsPage.css'
 
 const severityLabels = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' } as const
@@ -51,6 +52,7 @@ async function requestAlerts<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export default function AlertsPage() {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
   const [request, setRequest] = useState<{ page: number; filters: AlertFilters }>({
     page: 0,
     filters: { severity: '', status: '', ruleId: '', q: '', sort: 'newest', from: '', to: '' },
@@ -80,33 +82,30 @@ export default function AlertsPage() {
     for (const [name, value] of Object.entries(request.filters)) {
       if (value.trim()) query.set(name, value.trim())
     }
-    const timer = window.setTimeout(() => {
-      void requestAlerts<AlertQueue>(`?${query}`, controller.signal).then(result => {
-        if (controller.signal.aborted) return
-        setQueue(previous => {
-          if (!previous || request.page === 0) return result
-          const alerts = new Map(previous.content.map(alert => [alert.alertId, alert]))
-          for (const alert of result.content) alerts.set(alert.alertId, alert)
-          return { ...result, content: [...alerts.values()] }
-        })
-      }).catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setQueueError(error instanceof Error ? error.message : 'Could not load the alert list.')
-        }
+    void requestAlerts<AlertQueue>(`?${query}`, controller.signal).then(result => {
+      if (controller.signal.aborted) return
+      setQueue(previous => {
+        if (!previous || request.page === 0) return result
+        const alerts = new Map(previous.content.map(alert => [alert.alertId, alert]))
+        for (const alert of result.content) alerts.set(alert.alertId, alert)
+        return { ...result, content: [...alerts.values()] }
       })
-    }, request.page === 0 ? 250 : 0)
-
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setQueueError(error instanceof Error ? error.message : 'Could not load the alert list.')
+      }
+    })
+    return () => controller.abort()
   }, [request])
 
-  function updateFilters(filters: Partial<AlertFilters>) {
+  const updateFilters = useCallback((filters: Partial<AlertFilters>) => {
     setQueue(null)
     setQueueError('')
     setRequest(current => ({ page: 0, filters: { ...current.filters, ...filters } }))
-  }
+  }, [])
+
+  const applySearch = useCallback((keyword: string) => updateFilters({ q: keyword }), [updateFilters])
+  useDebouncedSearch(searchTerm, request.filters.q, applySearch)
 
   function changeTimeRange(range: keyof typeof timeRanges | '') {
     setTimeRange(range)
@@ -175,8 +174,8 @@ export default function AlertsPage() {
         </select>
 
         <input type="search" placeholder="Search alerts, rules, accounts..."
-          aria-label="Search Alerts" maxLength={100} value={filters.q}
-          onChange={event => updateFilters({ q: event.target.value })} />
+          aria-label="Search Alerts" maxLength={searchMaxLength} value={searchTerm}
+          onChange={event => setSearchTerm(event.target.value)} />
 
         <select aria-label="Filter by Time" value={timeRange}
           onChange={event => changeTimeRange(event.target.value as typeof timeRange)}>
