@@ -18,17 +18,29 @@ import org.springframework.web.server.ResponseStatusException;
 public class IncidentService {
     private static final Set<String> SEVERITIES = Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
     private static final Set<String> STATUSES = Set.of("OPEN", "INVESTIGATING", "CONTAINED_MONITORED", "CLOSED");
+    private static final String ELIGIBLE_OWNER = "active AND role IN ('ADMIN', 'ANALYST')";
 
     private final JdbcTemplate jdbc;
 
     public IncidentService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     public record Create(String title, String description, String severity,
-                         Long ownerId, List<Long> alertIds) { }
+                         Long ownerId, List<Long> alertIds, String status,
+                         String resolutionSummary, List<String> notes) {
+        public Create(String title, String description, String severity, Long ownerId, List<Long> alertIds) {
+            this(title, description, severity, ownerId, alertIds, null, null, null);
+        }
+    }
     public record Edit(Integer rowVersion, String title, String description, String severity,
-                       String status, Long ownerId, Boolean clearOwner, String resolutionSummary) { }
+                       String status, Long ownerId, Boolean clearOwner, String resolutionSummary, List<Long> alertIds) {
+        public Edit(Integer rowVersion, String title, String description, String severity,
+                    String status, Long ownerId, Boolean clearOwner, String resolutionSummary) {
+            this(rowVersion, title, description, severity, status, ownerId, clearOwner, resolutionSummary, null);
+        }
+    }
     public record LinkAlerts(Integer rowVersion, List<Long> alertIds) { }
     public record NewNote(String body) { }
+    public record Assignee(long userId, String username, String role) { }
     public record Summary(long incidentId, String title, String severity, String status,
                           Long ownerId, String ownerUsername, long createdBy,
                           OffsetDateTime createdAt, OffsetDateTime updatedAt,
@@ -51,6 +63,14 @@ public class IncidentService {
             SELECT i.*, u.username AS owner_username,
                    (SELECT count(*) FROM incident_alert ia WHERE ia.incident_id=i.incident_id) AS alert_count
             """ + FROM_WITH_OWNER;
+
+    // Only return the fields needed to choose an eligible incident owner.
+    @Transactional(readOnly = true)
+    public List<Assignee> assignees() {
+        return jdbc.query("SELECT user_id, username, role FROM app_user WHERE " + ELIGIBLE_OWNER
+                        + " ORDER BY lower(username), user_id",
+                (rs, row) -> new Assignee(rs.getLong("user_id"), rs.getString("username"), rs.getString("role")));
+    }
 
     @Transactional(readOnly = true)
     public Page list(int page, int size, String status, String severity, Long ownerId) {
@@ -123,26 +143,41 @@ public class IncidentService {
                 fields.createdByUsername(), alerts, notes);
     }
 
+    // Persist the incident, alert links, and initial notes in one transaction.
     @Transactional
     public Detail create(Create input, long actorId) {
         if (input == null) bad("Provide incident details");
         String title = text(input.title(), "title", 200, true);
         String description = text(input.description(), "description", 4000, false);
         choice(input.severity(), SEVERITIES, "severity");
+        String status = input.status() == null ? "OPEN" : input.status();
+        choice(status, STATUSES, "status");
+        String resolution = null;
+        if ("CLOSED".equals(status)) {
+            resolution = text(input.resolutionSummary(), "resolutionSummary", 4000, true);
+        } else if (input.resolutionSummary() != null) {
+            bad("A resolution summary belongs to a closed incident");
+        }
         checkOwner(input.ownerId());
         List<Long> alerts = checkedIds(input.alertIds());
+        List<String> notes = input.notes() == null ? List.of() : input.notes().stream()
+                .map(note -> text(note, "note", 4000, true)).toList();
         Long id = jdbc.queryForObject("""
-                INSERT INTO incident(title,description,severity,owner_id,created_by)
-                VALUES (?,?,?,?,?) RETURNING incident_id
-                """, Long.class, title, description, input.severity(), input.ownerId(), actorId);
+                INSERT INTO incident(title,description,severity,owner_id,created_by,status,resolution)
+                VALUES (?,?,?,?,?,?,?) RETURNING incident_id
+                """, Long.class, title, description, input.severity(), input.ownerId(), actorId, status, resolution);
         // Lock our incident before any alert, and always visit alerts in ID order.
         lockAlerts(alerts);
         for (long alertId : alerts) {
             jdbc.update("INSERT INTO incident_alert(incident_id,alert_id) VALUES (?,?)", id, alertId);
         }
+        for (String note : notes) {
+            insertNote(id, actorId, note);
+        }
         return get(id);
     }
 
+    // Save field changes and new alert links under the same incident version.
     @Transactional
     public Detail edit(long id, Edit input) {
         if (input == null) bad("Provide an incident update");
@@ -151,7 +186,8 @@ public class IncidentService {
         if (before.rowVersion() != input.rowVersion()) stale();
         if (input.title() == null && input.description() == null && input.severity() == null
                 && input.status() == null && input.ownerId() == null
-                && !Boolean.TRUE.equals(input.clearOwner()) && input.resolutionSummary() == null) {
+                && !Boolean.TRUE.equals(input.clearOwner()) && input.resolutionSummary() == null
+                && input.alertIds() == null) {
             bad("Choose at least one field to update");
         }
         if (Boolean.TRUE.equals(input.clearOwner()) && input.ownerId() != null) {
@@ -181,6 +217,9 @@ public class IncidentService {
             // If a closed case is reopened, its old close reason must not look current.
             resolution = null;
         }
+        if (input.alertIds() != null) {
+            insertAlertLinks(id, checkedIds(input.alertIds()));
+        }
         int changed = jdbc.update("""
                 UPDATE incident SET title=?, description=?, severity=?, status=?, owner_id=?,
                     resolution=?, updated_at=CURRENT_TIMESTAMP, row_version=row_version+1
@@ -197,14 +236,7 @@ public class IncidentService {
         List<Long> alertIds = checkedIds(input.alertIds());
         Summary incident = lockIncident(id);
         if (incident.rowVersion() != input.rowVersion()) stale();
-        lockAlerts(alertIds);
-        int inserted = 0;
-        for (long alertId : alertIds) {
-            inserted += jdbc.update("""
-                    INSERT INTO incident_alert(incident_id,alert_id) VALUES (?,?)
-                    ON CONFLICT DO NOTHING
-                    """, id, alertId);
-        }
+        int inserted = insertAlertLinks(id, alertIds);
         if (inserted > 0) {
             jdbc.update("""
                     UPDATE incident SET row_version=row_version+1, updated_at=CURRENT_TIMESTAMP
@@ -214,18 +246,33 @@ public class IncidentService {
         return get(id);
     }
 
+    private int insertAlertLinks(long id, List<Long> alertIds) {
+        lockAlerts(alertIds);
+        int inserted = 0;
+        for (long alertId : alertIds) {
+            inserted += jdbc.update("""
+                    INSERT INTO incident_alert(incident_id,alert_id) VALUES (?,?)
+                    ON CONFLICT DO NOTHING
+                    """, id, alertId);
+        }
+        return inserted;
+    }
+
     @Transactional
     public Detail addNote(long id, NewNote input, long actorId) {
         if (input == null) bad("Provide a note");
         String body = text(input.body(), "body", 4000, true);
         lockIncident(id); // notes are append-only; serialize the parent timestamp/version update
-        jdbc.update("INSERT INTO incident_note(incident_id,author_id,body) VALUES (?,?,?)",
-                id, actorId, body);
+        insertNote(id, actorId, body);
         jdbc.update("""
                 UPDATE incident SET row_version=row_version+1, updated_at=CURRENT_TIMESTAMP
                  WHERE incident_id=?
                 """, id);
         return get(id);
+    }
+
+    private void insertNote(long id, long actorId, String body) {
+        jdbc.update("INSERT INTO incident_note(incident_id,author_id,body) VALUES (?,?,?)", id, actorId, body);
     }
 
     private Summary find(long id) {
@@ -265,12 +312,10 @@ public class IncidentService {
     private void checkOwner(Long ownerId) {
         if (ownerId == null) return; // unassigned is allowed
         if (ownerId < 1) bad("ownerId must be positive");
-        Boolean available = jdbc.query("""
-                SELECT active AND role IN ('ADMIN','ANALYST') AS allowed
-                  FROM app_user WHERE user_id=?
-                """, (rs, row) -> rs.getBoolean("allowed"), ownerId)
-                .stream().findFirst().orElse(false);
-        if (!available) bad("Owner must be an active Analyst or Admin");
+        Boolean available = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM app_user WHERE user_id=? AND " + ELIGIBLE_OWNER + ")",
+                Boolean.class, ownerId);
+        if (!Boolean.TRUE.equals(available)) bad("Owner must be an active Analyst or Admin");
     }
 
     private Summary map(ResultSet rs, int ignored) throws SQLException {
