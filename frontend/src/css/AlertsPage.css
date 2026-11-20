@@ -422,6 +422,94 @@
     cursor: default;
 }
 
+/* Supporting event records and editable alert actions */
+.alert-evidence-list {
+    max-height: 18rem;
+    overflow: auto;
+    border: 1px solid #E0218A;
+    border-radius: 12px;
+    background: #FFECF6;
+    color: #821049;
+    font: 1rem 'Passion One', sans-serif;
+    text-align: left;
+}
+
+.alert-evidence-list > details + details {
+    border-top: 1px solid #e986b1;
+}
+
+.alert-evidence-list details {
+    padding: 6px 10px;
+}
+
+.alert-evidence-list summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.alert-evidence-list pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.alert-action-form,
+.alert-linked-incidents {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border: 1px solid #E0218A;
+    border-radius: 12px;
+    background: #FFECF6;
+    color: #821049;
+    font: 1rem 'Passion One', sans-serif;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.alert-action-form,
+.alert-action-form label {
+    display: grid;
+    gap: 6px;
+}
+
+.alert-action-form :is(input, textarea, select) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid #e986b1;
+    border-radius: 7px;
+    background: white;
+    color: #821049;
+    font: inherit;
+}
+
+.alert-action-form textarea {
+    min-height: 4rem;
+    resize: vertical;
+}
+
+.alert-action-form-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.alert-action-form-buttons button:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+/* Linked incident dropdown */
+.alert-linked-incidents summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.alert-linked-incidents :is(p, ul) {
+    margin: 4px 0;
+}
+
 @media (max-width: 650px) {
     .alert-modal {
         padding: 16px;
