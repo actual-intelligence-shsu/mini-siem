@@ -46,7 +46,9 @@ public class AlertController {
     public record Evidence(long eventId, long sourceId, String category, String eventType,
                            String outcome, String accountKey, OffsetDateTime occurredAt,
                            String host, String sourceIp, String destinationIp,
-                           Integer destinationPort, String domain, String rawJson) { }
+                           Integer destinationPort, String domain, String rawJson,
+                           EvidenceContext contextAtImport) { }
+    public record EvidenceContext(long revisionId, String status, String department, boolean privileged) { }
     public record IncidentLink(long incidentId, String title, String status) { }
     public record Detail(Summary alert, String dispositionReason, OffsetDateTime windowStart,
                          OffsetDateTime windowEnd, String metricsJson,
@@ -152,17 +154,23 @@ public class AlertController {
                 rs.getObject("window_start", OffsetDateTime.class),
                 rs.getObject("window_end", OffsetDateTime.class), rs.getString("metrics"),
                 rs.getString("settings")), id);
+        // Use the account context captured with the event at import time.
         List<Evidence> evidence = jdbc.query("""
                 SELECT e.event_id, e.source_id, e.category, e.event_type, e.outcome,
                        e.account_key, e.occurred_at, e.host, e.src_ip::text AS src_ip,
-                       e.dst_ip::text AS dst_ip, e.dst_port, e.domain, e.raw_json::text AS raw_json
+                       e.dst_ip::text AS dst_ip, e.dst_port, e.domain, e.raw_json::text AS raw_json,
+                       r.revision_id, r.status AS context_status, r.department, r.privileged
                   FROM alert_event ae JOIN event e ON ae.event_id=e.event_id
+                  LEFT JOIN account_context_revision r ON r.revision_id=e.context_revision_id
                  WHERE ae.alert_id=? ORDER BY e.occurred_at, e.event_id
                 """, (rs, row) -> new Evidence(rs.getLong("event_id"), rs.getLong("source_id"),
                 rs.getString("category"), rs.getString("event_type"), rs.getString("outcome"),
                 rs.getString("account_key"), rs.getObject("occurred_at", OffsetDateTime.class),
                 rs.getString("host"), rs.getString("src_ip"), rs.getString("dst_ip"),
-                (Integer) rs.getObject("dst_port"), rs.getString("domain"), rs.getString("raw_json")), id);
+                (Integer) rs.getObject("dst_port"), rs.getString("domain"), rs.getString("raw_json"),
+                rs.getObject("revision_id") == null ? null : new EvidenceContext(
+                        rs.getLong("revision_id"), rs.getString("context_status"),
+                        rs.getString("department"), rs.getBoolean("privileged"))), id);
         List<IncidentLink> incidents = jdbc.query("""
                 SELECT i.incident_id, i.title, i.status
                   FROM incident_alert ia JOIN incident i ON i.incident_id=ia.incident_id
