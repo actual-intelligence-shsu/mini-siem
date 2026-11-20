@@ -2,27 +2,40 @@
 
 Mini Security Information and Event Management system - COSC 4319 Software Engineering, Sam Houston State University.
 
-**Project status (Nov 16):** The backend now includes PostgreSQL 17 + TLS, session auth, JSONL ingestion, DET-01 through DET-08 and linked alert evidence, event search, incident management, dashboard/report APIs, audited administration and retention preview/confirm. Recovery rehearsal, acceptance fixtures, performance tooling, and a local HTTPS deployment are also in the repo!! The React code in this snapshot is still the Vite starter (but ik yall are working on that in parallel). The Admin backup route exists, but its host-side script does not work inside the current HTTPS backend container; live restore is still an operator-only script. Browser workflows, remaining acceptance evidence, and final delivery are not done yet. Still work to do, but we are getting there :3
+Our Mini-SIEM collects and stores security events, checks them for suspicious activity, and helps potential users investigate alerts and incidents. Our React frontend provides Login, Dashboard, Events, Alerts, Incidents, Reports, and Administration screens. Our Java backend handles authentication, ingestion, detection, investigation, reporting, and administration. PostgreSQL stores the data, and Docker Compose supports a local HTTPS deployment.
 
 ## Start Here If You Havent Gotten The Project Running Yet!! :3
 
-**To go from zero to a running Mini-SIEM on your laptop:** Follow [First-Time Setup: Whole App From Scratch](docs/first-time-setup.md). It tells you exactly what to install, which terminals to use, how to get an Admin account, and how to run either Vite development or the full local HTTPS deployment.
+**[First-Time Setup: Whole App From Scratch](docs/first-time-setup.md)**
 
-**Are you wiring our React frontend?** Plz start with [Frontend Integration Notes](docs/frontend-integration-notes.md), then the [Frontend Screen and API Map](docs/frontend-api-ui-map.md). The frontend is still a starter in this snapshot, so a running site does not yet equal finished UI acceptance.
+To go from zero to running the Mini-SIEM on your laptop, follow this guide first!! It tells you exactly what to install, which terminals to use, how to get an Admin account, and how to run either Vite development or the full local HTTPS deployment.
 
-## Important Docs
+## Important Setup Docs
 
-- [First-Time Setup: Whole App From Scratch](docs/first-time-setup.md)
-- [Frontend Integration Notes](docs/frontend-integration-notes.md)
-- [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md)
-- [HTTPS Deployment Guide](docs/https-deployment.md)
-- [Release Checklist](docs/release-checklist.md)
-- [User Requirements Specification](docs/user-requirements-specification.md)
-- [System Design](docs/system-design.md)
+These go into more detail on specific parts of getting the project running. You **dont** need to read all of them before following the first-time setup guide!
+
 - [Software Installation Guide](docs/software-installation-guide.md)
 - [Database Quickstart (database/local backend)](docs/database-quickstart.md)
 - [Database Setup and Reference (optional)](docs/database-setup.md)
+
+## Core Project Docs
+
+These explain what the project is supposed to do and how the system is designed.
+
+- [User Requirements Specification](docs/user-requirements-specification.md)
+- [System Design](docs/system-design.md)
+
+## Other Docs and References
+
+### Frontend and Deployment
+
+- [Frontend Integration Notes](docs/frontend-integration-notes.md)
+- [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md)
+- [HTTPS Deployment Guide](docs/https-deployment.md)
 - [Team Style and Implementation Guide](docs/team-style-guide.md)
+
+### Backend Development
+
 - [Access Development Guide](docs/access-development.md)
 - [Ingestion Development Guide](docs/ingestion-development.md)
 - [Detection Development Guide](docs/detection-development.md)
@@ -33,19 +46,27 @@ Mini Security Information and Event Management system - COSC 4319 Software Engin
 - [Dashboard and Reporting Development Guide](docs/reporting-development.md)
 - [Retention and Recovery Development Guide](docs/retention-recovery-development.md)
 
+### Testing, Recovery, and Acceptance
+
+- [Acceptance Foundation](docs/acceptance-foundation.md)
+- [Performance Acceptance](docs/performance-acceptance.md)
+- [Recovery Rehearsal](docs/recovery-rehearsal.md)
+- [Required Requirements Crosswalk](docs/required-requirements-crosswalk.md)
+- [Release Checklist](docs/release-checklist.md)
+
 ## Tech Stack
 
 - **Frontend:** React + TypeScript + Vite
 - **Backend:** Java 21 + Spring Boot
 - **Database:** PostgreSQL 17 + Flyway database migrations
 - **Local deployment:** Docker Compose
-- **Testing:** JUnit 5 and Spring integration tests; Playwright browser tests are planned for the integrated frontend
+- **Testing:** JUnit 5, Spring integration tests, and acceptance scripts
 
 These are the technologies selected in our System Design Document. The User Requirements Specification defines the features and acceptance criteria the system must satisfy. Here is how each gets installed:
 
 - **Installed by you, please actively go download and set these up yourself:** Java 21 JDK, Node.js 24 LTS (includes npm), Docker Desktop (includes Docker Compose), GitHub Desktop, Git for Windows (Git Bash/OpenSSL), and Python 3 for testing tools. VS Code/IntelliJ IDEA and DBeaver Community are recommended but optional for running the app.
 - **Installed as Java project dependencies by Maven:** Spring Boot, Flyway, JUnit 5, and Spring integration testing libraries.
-- **Installed as frontend dependencies by npm:** React, TypeScript, and Vite. Playwright/browser test dependencies will need to be set up when the integrated frontend tests are added.
+- **Installed as frontend dependencies by npm:** React, TypeScript, and Vite.
 - **Downloaded as container images by Docker Compose:** PostgreSQL 17, plus Caddy for the optional HTTPS deployment. A separate PostgreSQL Server installation is not needed.
 
 ## Where Things Go
@@ -63,20 +84,23 @@ These are the technologies selected in our System Design Document. The User Requ
 | `backend/src/main/resources/db/migration/` | Versioned Flyway SQL files for PostgreSQL tables, relationships, constraints, and indexes. |
 | `backend/src/test/java/edu/shsu/minisiem/` | Java unit tests and backend integration tests, including tests using PostgreSQL. |
 | **`frontend/`** | React application shown in the user's browser. |
-| `frontend/src/pages/` | React page components; currently the Vite starter, and the future home of Login, Dashboard, Events, Alerts, and Incidents. |
-| `frontend/src/components/` | Reusable UI pieces, such as tables, navigation, buttons, and filters. |
+| `frontend/src/pages/` | React page components for Login, Dashboard, Events, Alerts, Incidents, Reports, Administration, and 404, plus application routing. |
+| `frontend/src/MainPageLayout.tsx` | Shared page layout and navigation. |
+| `frontend/src/css/` | Page styles and shared CSS. |
+| `frontend/src/assets/` | Icons and other UI artwork. |
+| `frontend/src/hooks/` | Reusable React hooks. |
 | `frontend/src/api/` | TypeScript functions that call the Java backend's REST API; **not** a second backend. |
 | `frontend/public/` | Static files served as-is, such as a favicon or logo. React application code goes in `src/`. |
 | **`sample-data/events/`** | Fictional or sanitized IAM, MFA, Windows, Linux, firewall, and DNS event records, usually JSONL. |
 | `sample-data/context/` | Fictional account/employee reference records, usually CSV: account status, department, privilege, and effective date. This is **not** React Context. |
-| **`tests/e2e/`** | Reserved for Playwright browser tests once real frontend workflows are integrated. |
+| **`tests/e2e/`** | Location for end-to-end browser tests. |
 | **`scripts/`** | Small helpers for local setup, synthetic data generation, certificates, and backups. |
 | **`docs/`** | Requirements, design diagrams, API notes, and demo instructions. |
-| **`.github/`** | GitHub collaboration templates; automation workflows can be added later. |
+| **`.github/`** | GitHub collaboration files. |
 
 **Why `edu/shsu/minisiem`?** Java packages commonly use a reversed organization domain: `shsu.edu` becomes `edu.shsu`, followed by the application name `minisiem`. For example, a file in `detection/` can declare `package edu.shsu.minisiem.detection;`. This reflects the project's SHSU course affiliation. **It does not mean the software runs on the `shsu.edu` network, requires SHSU servers, or is officially hosted or endorsed by SHSU.** Java would also allow a shorter package name such as `minisiem`, but the longer name is conventional and helps distinguish this code from unrelated projects. `src/main/java` contains application code; the matching `src/test/java` tree contains Java tests.
 
-**Why two test locations?** `backend/src/test/java/` tests Java logic and backend/database behavior with JUnit and Spring tests. `tests/e2e/` is reserved for future real-browser Playwright journeys after the frontend is integrated. They test different layers of the same application.
+**Why two test locations?** `backend/src/test/java/` tests Java logic and backend/database behavior with JUnit and Spring tests. `tests/e2e/` is the location for browser-level tests. The two locations separate backend testing from browser testing.
 
 ## Database: Where to Work and How to Run It
 
@@ -101,12 +125,9 @@ There is **no separate `database/` directory** because Flyway migrations already
 4. **Commit** your changes, **Push origin / Publish branch**, and open a **Pull Request** on GitHub.
 5. Check what you changed and run relevant checks before merging. **A second-person review is optional**, not required. Ask for help or review when changing shared APIs, database migrations, security, or anything you are unsure about. Fetch and pull updates regularly.
 
-## Next Implementation Tasks
+## Development and Verification
 
-1. Finish the React Login, Dashboard, Events, Alerts, Incidents, Reports, and Admin screens and wire them to the **existing** APIs. See [Frontend Integration Notes](docs/frontend-integration-notes.md).
-2. Run full role/cookie/CSRF tests and browser Playwright workflows on trusted HTTPS. The Caddy entry point is implemented; the browser acceptance walkthrough still needs evidence.
-3. Use the committed [acceptance fixtures](docs/acceptance-foundation.md), [performance tooling](docs/performance-acceptance.md), and [release checklist](docs/release-checklist.md) to finish AC-01 through AC-12 and the 60-minute integrated run. Backend benchmark tools are present; final UI evidence is not.
-4. Resolve the remaining Admin backup/restore deployment and design decisions. The host-side backup API is **not** currently runnable inside the HTTPS backend container, and online restore is deliberately not exposed.
+For frontend work, see [Frontend Integration Notes](docs/frontend-integration-notes.md) and the [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md). For testing the system, use the [acceptance fixtures](docs/acceptance-foundation.md), [performance tooling](docs/performance-acceptance.md), [recovery rehearsal](docs/recovery-rehearsal.md), and [release checklist](docs/release-checklist.md).
 
 The backend can ingest events, create alerts, search evidence, manage incidents, and return dashboard/report data. We also have retention, local HTTPS, operator recovery scripts, and isolated recovery/performance tests now!! No new feature is considered verified until its tests pass locally but usually I test things well enough before merging<3
 
