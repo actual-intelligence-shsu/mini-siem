@@ -32,7 +32,12 @@ public class IncidentService {
         }
     }
     public record Edit(Integer rowVersion, String title, String description, String severity,
-                       String status, Long ownerId, Boolean clearOwner, String resolutionSummary) { }
+                       String status, Long ownerId, Boolean clearOwner, String resolutionSummary, List<Long> alertIds) {
+        public Edit(Integer rowVersion, String title, String description, String severity,
+                    String status, Long ownerId, Boolean clearOwner, String resolutionSummary) {
+            this(rowVersion, title, description, severity, status, ownerId, clearOwner, resolutionSummary, null);
+        }
+    }
     public record LinkAlerts(Integer rowVersion, List<Long> alertIds) { }
     public record NewNote(String body) { }
     public record Assignee(long userId, String username, String role) { }
@@ -172,6 +177,7 @@ public class IncidentService {
         return get(id);
     }
 
+    // Save field changes and new alert links under the same incident version.
     @Transactional
     public Detail edit(long id, Edit input) {
         if (input == null) bad("Provide an incident update");
@@ -180,7 +186,8 @@ public class IncidentService {
         if (before.rowVersion() != input.rowVersion()) stale();
         if (input.title() == null && input.description() == null && input.severity() == null
                 && input.status() == null && input.ownerId() == null
-                && !Boolean.TRUE.equals(input.clearOwner()) && input.resolutionSummary() == null) {
+                && !Boolean.TRUE.equals(input.clearOwner()) && input.resolutionSummary() == null
+                && input.alertIds() == null) {
             bad("Choose at least one field to update");
         }
         if (Boolean.TRUE.equals(input.clearOwner()) && input.ownerId() != null) {
@@ -210,6 +217,9 @@ public class IncidentService {
             // If a closed case is reopened, its old close reason must not look current.
             resolution = null;
         }
+        if (input.alertIds() != null) {
+            insertAlertLinks(id, checkedIds(input.alertIds()));
+        }
         int changed = jdbc.update("""
                 UPDATE incident SET title=?, description=?, severity=?, status=?, owner_id=?,
                     resolution=?, updated_at=CURRENT_TIMESTAMP, row_version=row_version+1
@@ -226,6 +236,17 @@ public class IncidentService {
         List<Long> alertIds = checkedIds(input.alertIds());
         Summary incident = lockIncident(id);
         if (incident.rowVersion() != input.rowVersion()) stale();
+        int inserted = insertAlertLinks(id, alertIds);
+        if (inserted > 0) {
+            jdbc.update("""
+                    UPDATE incident SET row_version=row_version+1, updated_at=CURRENT_TIMESTAMP
+                     WHERE incident_id=?
+                    """, id);
+        }
+        return get(id);
+    }
+
+    private int insertAlertLinks(long id, List<Long> alertIds) {
         lockAlerts(alertIds);
         int inserted = 0;
         for (long alertId : alertIds) {
@@ -234,13 +255,7 @@ public class IncidentService {
                     ON CONFLICT DO NOTHING
                     """, id, alertId);
         }
-        if (inserted > 0) {
-            jdbc.update("""
-                    UPDATE incident SET row_version=row_version+1, updated_at=CURRENT_TIMESTAMP
-                     WHERE incident_id=?
-                    """, id);
-        }
-        return get(id);
+        return inserted;
     }
 
     @Transactional

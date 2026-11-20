@@ -63,12 +63,15 @@ class IncidentHttpIntegrationTests {
                     .path("incident").path("status").asText());
             assertEquals(1, json.readTree(get(first, "/api/v1/alerts/" + firstAlert).body())
                     .path("incidents").size());
-            var linked = change(first, "POST", "/api/v1/incidents/" + incidentId + "/alerts",
+            var edited = change(first, "PATCH", "/api/v1/incidents/" + incidentId,
                     """
-                    {"rowVersion":1,"alertIds":[%d]}
-                    """.formatted(secondAlert), csrfA);
-            assertEquals(200, linked.statusCode(), linked.body());
-            assertEquals(2, json.readTree(linked.body()).path("alerts").size());
+                    {"rowVersion":1,"description":"Reviewed additional evidence","ownerId":%d,"alertIds":[%d]}
+                    """.formatted(secondUser, secondAlert), csrfA);
+            assertEquals(200, edited.statusCode(), edited.body());
+            var updated = json.readTree(get(second, "/api/v1/incidents/" + incidentId).body());
+            assertEquals(2, updated.path("alerts").size());
+            assertEquals(secondUser, updated.path("incident").path("ownerId").asLong());
+            assertEquals("Reviewed additional evidence", updated.path("description").asText());
             var note = change(second, "POST", "/api/v1/incidents/" + incidentId + "/notes",
                     "{\"body\":\"Looking into another security source\"}", csrfB);
             assertEquals(201, note.statusCode(), note.body());
