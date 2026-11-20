@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
-import type { FormEvent } from 'react'
+import type { FormEvent, MouseEvent } from 'react'
 import { getCsrf } from '../api/auth'
+import addHeartIcon from '../assets/Add_Heart.svg'
 import '../css/IncidentsPage.css'
 
 // Incident status labels and API response types
@@ -101,23 +102,40 @@ function incidentLabel(id: number) {
   return `INC-${String(id).padStart(3, '0')}`
 }
 
+// Open incident dialogs as native modals and allow backdrop dismissal.
+function useIncidentDialog() {
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [])
+
+  return dialog
+}
+
+function dismissIncidentBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  const panel = event.currentTarget
+  if (event.target !== panel) return
+
+  const { left, right, top, bottom } = panel.getBoundingClientRect()
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+    panel.close()
+  }
+}
+
 // Incident details and investigation notes dialog
 function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
   incidentId: number
   onClose: () => void
   onNoteSaved: () => void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useIncidentDialog()
   const [detail, setDetail] = useState<IncidentDetail | null>(null)
   const [loadError, setLoadError] = useState('')
   const [retry, setRetry] = useState(0)
   const [newNote, setNewNote] = useState('')
   const [savingNote, setSavingNote] = useState(false)
   const [noteError, setNoteError] = useState('')
-
-  useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal()
-  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -161,15 +179,7 @@ function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
       className="incident-modal"
       aria-labelledby="incident-modal-title"
       onClose={onClose}
-      onClick={event => {
-        const panel = event.currentTarget
-        if (event.target !== panel) return
-
-        const { left, right, top, bottom } = panel.getBoundingClientRect()
-        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-          panel.close()
-        }
-      }}
+      onClick={dismissIncidentBackdrop}
     >
       <div className="incident-modal-header">
         <div className="left-header">
@@ -297,6 +307,125 @@ function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
   )
 }
 
+// Draft fields, linked alert IDs, and notes for the new incident dialog
+function NewIncident({ onClose }: { onClose: () => void }) {
+  const dialog = useIncidentDialog()
+  const [alertInput, setAlertInput] = useState('')
+  const [alerts, setAlerts] = useState<number[]>([])
+  const [noteInput, setNoteInput] = useState('')
+  const [notes, setNotes] = useState<string[]>([])
+  const alertId = Number(alertInput)
+  const canAddAlert = /^\d+$/.test(alertInput) && Number.isSafeInteger(alertId)
+    && alertId > 0 && !alerts.includes(alertId)
+
+  function addAlert(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!canAddAlert) return
+    setAlerts(current => [...current, alertId])
+    setAlertInput('')
+  }
+
+  function addNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const note = noteInput.trim()
+    if (!note) return
+    setNotes(current => [...current, note])
+    setNoteInput('')
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className="incident-modal new-incident-modal"
+      aria-labelledby="new-incident-heading"
+      onClose={onClose}
+      onClick={dismissIncidentBackdrop}
+    >
+      <header className="incident-modal-header new-incident-header">
+        <h2 id="new-incident-heading">New Incident</h2>
+        <div className="new-incident-fields">
+          <input className="new-incident-title" aria-label="Incident title" placeholder="Insert Title" />
+          <span className="new-incident-id">Incident ID: Assigned on creation</span>
+        </div>
+        <button type="button" aria-label="Close new incident" autoFocus onClick={() => dialog.current?.close()}>×</button>
+      </header>
+
+      <div className="new-incident-columns">
+        <div>
+          <label className="description-box new-incident-description">
+            Description
+            <textarea placeholder="Insert description..." />
+          </label>
+
+          <section className="linked-alerts-section" aria-labelledby="new-linked-alerts">
+            <div className="new-incident-alert-header">
+              <h3 className="linked-alerts-heading" id="new-linked-alerts">Linked Alerts</h3>
+              <form onSubmit={addAlert}>
+                <label htmlFor="new-alert-id">Alert ID</label>
+                <input id="new-alert-id" inputMode="numeric" placeholder="Insert ID" value={alertInput}
+                  onChange={event => setAlertInput(event.target.value)} />
+                <button type="submit" disabled={!canAddAlert} aria-label="Link alert">+</button>
+              </form>
+            </div>
+            <div className="linked-alerts-list">
+              {alerts.length === 0 && <p className="incidents-empty">No linked alerts.</p>}
+              {alerts.map(id => (
+                <div className="linked-alert-card" key={id}>
+                  <span className="linked-alert-name">ALT-{String(id).padStart(4, '0')}</span>
+                  <button className="incident-action" type="button" aria-label={`Remove alert ${id}`}
+                    onClick={() => setAlerts(current => current.filter(alert => alert !== id))}>−</button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <section className="investigation-notes-section" aria-labelledby="new-incident-notes">
+          <h3 className="investigation-notes-heading" id="new-incident-notes">Investigation Notes</h3>
+          <div className="investigation-notes-box">
+            <div className="investigation-notes-list">
+              {notes.length === 0 && <p className="incidents-empty">No investigation notes yet.</p>}
+              {notes.map((note, index) => (
+                <div className="investigation-note" key={index}>
+                  <span className="investigation-note-text">{note}</span>
+                </div>
+              ))}
+            </div>
+            <form className="investigation-note-form" onSubmit={addNote}>
+              <label htmlFor="draft-incident-note">Add Investigation Note</label>
+              <div className="new-incident-note-entry">
+                <input id="draft-incident-note" placeholder="Enter investigation findings..." maxLength={4000}
+                  value={noteInput} onChange={event => setNoteInput(event.target.value)} />
+                <button type="submit" disabled={!noteInput.trim()} aria-label="Add draft investigation note">↑</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <footer className="new-incident-footer">
+        <button className="new-incident-create" type="button" disabled>Create</button>
+        <label>Assignee
+          <select defaultValue="" disabled><option value="">Select Analyst</option></select>
+        </label>
+        <label>Status
+          <select defaultValue="OPEN">
+            {statuses.map(status => <option key={status} value={status}>{incidentStatuses[status]}</option>)}
+          </select>
+        </label>
+        <label>Severity
+          <select defaultValue="MEDIUM">
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+            <option value="CRITICAL">Critical</option>
+          </select>
+        </label>
+      </footer>
+    </dialog>
+  )
+}
+
 export default function IncidentsPage() {
   const [incidentCounts, setIncidentCounts] = useState<Partial<Record<IncidentStatus, number>>>({})
   const [countsError, setCountsError] = useState('')
@@ -307,6 +436,7 @@ export default function IncidentsPage() {
   const [listing, setListing] = useState<IncidentSummary[] | null>(null)
   const [listError, setListError] = useState('')
   const [selectedIncidentId, setSelectedIncidentId] = useState<number | null>(null)
+  const [creatingIncident, setCreatingIncident] = useState(false)
   const [noteRevision, setNoteRevision] = useState(0)
 
   const applySearch = useCallback((keyword: string) => {
@@ -361,7 +491,14 @@ export default function IncidentsPage() {
 
   return (
     <div className="incidents-page">
-      <h1>Incidents</h1>
+      <header className="incidents-header">
+        <h1>Incidents</h1>
+        <button className="new-incident-button" type="button" aria-haspopup="dialog"
+          onClick={() => setCreatingIncident(true)}>
+          <img src={addHeartIcon} alt="" />
+          New Incident
+        </button>
+      </header>
 
       <div className="incidents-counters">
         {countedStatuses.map(status => (
@@ -450,6 +587,7 @@ export default function IncidentsPage() {
         )}
       </div>
 
+      {creatingIncident && <NewIncident onClose={() => setCreatingIncident(false)} />}
       {selectedIncidentId !== null && (
         <IncidentDetails
           key={selectedIncidentId}
