@@ -21,6 +21,8 @@ public final class SearchKeyword {
         if (keyword.chars().anyMatch(Character::isISOControl)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Search contains invalid characters");
         }
+        // Treat user-entered % and _ as ordinary characters, not search wildcards!
+        // The two outside % signs let us find text anywhere in a field!
         return "%" + keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 }

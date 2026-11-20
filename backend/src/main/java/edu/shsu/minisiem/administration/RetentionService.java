@@ -60,6 +60,7 @@ public class RetentionService {
                 LOCK TABLE event, alert, alert_event, incident_alert, incident_note
                 IN SHARE ROW EXCLUSIVE MODE
                 """);
+        // recheck the counts after locking the tables. If anything changed since the admin saw the preview, make them review the new counts first :D
         Preview actual = preview(request.before());
         if (actual.events() != request.expectedEvents()
                 || actual.alerts() != request.expectedAlerts()

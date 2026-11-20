@@ -58,6 +58,7 @@ public class SessionService{
         );
 
 
+        // we change the session ID after login so an old ID cannot be reused to take over the new signed-in session
         request.getSession(true);
         request.changeSessionId();
 
@@ -71,6 +72,7 @@ public class SessionService{
         SecurityContextHolder.setContext(context);
 
 
+        // Save the auth explicitly so later requests stay signed in
         securityContextRepository.saveContext(context, request, response);
 
         refreshCsrfToken(request, response);
@@ -93,6 +95,7 @@ public class SessionService{
             .logout(request,response,authentication);
         refreshCsrfToken(request,response);
     }
+    // give the browser a fresh CSRF token after login or logout.
     private void refreshCsrfToken(HttpServletRequest request, HttpServletResponse response){
 
         CsrfToken token = csrfTokenRepository.generateToken(request);

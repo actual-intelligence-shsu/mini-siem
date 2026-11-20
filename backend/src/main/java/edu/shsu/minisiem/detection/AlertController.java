@@ -188,6 +188,7 @@ public class AlertController {
         if (note != null && note.length() > 2000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reason must be 2000 characters or fewer");
         }
+        //only update the version the analyst originally opened. if someone else has already changed the alert, return 409 instead of overwriting their work!
         Summary previous = detail(id).alert();
         int updated = jdbc.update("""
                 UPDATE alert SET status=?, disposition_reason=CASE WHEN ?='DISMISSED'
