@@ -92,15 +92,12 @@ These are the technologies selected in our System Design Document. The User Requ
 | `frontend/src/api/` | TypeScript functions that call the Java backend's REST API; **not** a second backend. |
 | `frontend/public/` | Static files served as-is, such as a favicon or logo. React application code goes in `src/`. |
 | **`sample-data/events/`** | Fictional or sanitized IAM, MFA, Windows, Linux, firewall, and DNS event records, usually JSONL. |
-| `sample-data/context/` | Fictional account/employee reference records, usually CSV: account status, department, privilege, and effective date. This is **not** React Context. |
-| **`tests/e2e/`** | Location for end-to-end browser tests. |
+| `sample-data/Test Account Records.csv` | Fictional account/employee reference records, usually CSV: account status, department, privilege, and effective date. This is **not** React Context. |
 | **`scripts/`** | Small helpers for local setup, synthetic data generation, certificates, and backups. |
 | **`docs/`** | Requirements, design diagrams, API notes, and demo instructions. |
 | **`.github/`** | GitHub collaboration files. |
 
 **Why `edu/shsu/minisiem`?** Java packages commonly use a reversed organization domain: `shsu.edu` becomes `edu.shsu`, followed by the application name `minisiem`. For example, a file in `detection/` can declare `package edu.shsu.minisiem.detection;`. This reflects the project's SHSU course affiliation. **It does not mean the software runs on the `shsu.edu` network, requires SHSU servers, or is officially hosted or endorsed by SHSU.** Java would also allow a shorter package name such as `minisiem`, but the longer name is conventional and helps distinguish this code from unrelated projects. `src/main/java` contains application code; the matching `src/test/java` tree contains Java tests.
-
-**Why two test locations?** `backend/src/test/java/` tests Java logic and backend/database behavior with JUnit and Spring tests. `tests/e2e/` is the location for browser-level tests. The two locations separate backend testing from browser testing.
 
 ## Database: Where to Work and How to Run It
 
