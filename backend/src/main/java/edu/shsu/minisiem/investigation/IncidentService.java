@@ -182,6 +182,7 @@ public class IncidentService {
     public Detail edit(long id, Edit input) {
         if (input == null) bad("Provide an incident update");
         checkVersion(input.rowVersion());
+        // Compare the version after taking the lock so another edit cannot slip in between the check and the update
         Summary before = lockIncident(id);
         if (before.rowVersion() != input.rowVersion()) stale();
         if (input.title() == null && input.description() == null && input.severity() == null
@@ -297,6 +298,7 @@ public class IncidentService {
         }
     }
 
+    // Remove repeated IDs and sort them so concurrent requests lock alerts in the same order, reducing the chance of a evil database deadlock!
     private List<Long> checkedIds(List<Long> ids) {
         if (ids == null || ids.isEmpty() || ids.size() > 100) {
             bad("Choose between 1 and 100 alert IDs");

@@ -38,6 +38,7 @@ public class AccessPolicy {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                 "Authentication Required");
         }
+        // check the latest account in the database, this lets an admin disable an account even if that user is still signed in
         AppUser currentUser = appUserStorage.findById(user.userId())
             .orElse(null);
 

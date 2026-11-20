@@ -40,6 +40,7 @@ public class DetectionEngine {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Import batch not found");
         }
         Map<String, DetectionRules.Config> configs = configurations();
+        // work out how much surrounding history the enabled rules need. a suspicious pattern may span more than one uploaded file >.<
         long lookback = 3600;
         for (DetectionRules.Config config : configs.values()) {
             if (!config.enabled()) continue;
@@ -100,6 +101,7 @@ public class DetectionEngine {
             all.put(rs.getString("rule_id"), new MutableConfig(rs.getString("default_severity"),
                     rs.getBoolean("enabled")));
         });
+        // Pick the newest saved value for each rule setting
         jdbc.query("""
                 SELECT DISTINCT ON (rule_id, setting_name) rule_id, setting_name, value::text AS value, revision
                   FROM rule_setting ORDER BY rule_id, setting_name, revision DESC
@@ -116,6 +118,8 @@ public class DetectionEngine {
         return ready;
     }
 
+    // The inactive-account rule uses the account status in effect now.
+    // Also this is separate from the historical context saved on individual events.
     private Map<String, DetectionRules.AccountStatus> latestAccounts() {
         Map<String, DetectionRules.AccountStatus> statuses = new HashMap<>();
         jdbc.query("""
@@ -134,6 +138,8 @@ public class DetectionEngine {
     }
 
     private boolean saveMatch(DetectionRules.Config config, DetectionRules.Match match) {
+        // A rule, affected entity, and starting point identify the same match.
+        // rechecking it should add evidence to the existing alert
         String key = digest(match.ruleId() + "\n" + match.entityKey() + "\n" + match.anchor());
         String metrics = json.writeValueAsString(match.metrics());
         String snapshot = json.writeValueAsString(config.snapshot());

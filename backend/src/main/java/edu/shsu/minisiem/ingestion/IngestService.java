@@ -89,6 +89,7 @@ public class IngestService {
                     NormalizedEvent event = normalizer.normalize(line, category, sourceId);
                     if (saveEvent(batchId, sourceId, event) == 1) accepted++;
                     else duplicates++;
+                // A bad individual row is saved as a rejection, keep reading so the valid rows in the file can still be imported!
                 } catch (InvalidRecordException error) {
                     rejected++;
                     rejectedRows.add(new IngestSummary.RejectedRow(rowNumber, error.getMessage()));
@@ -112,6 +113,7 @@ public class IngestService {
         }
     }
 
+    // The insert returns 0 when the source already has this fingerprint and thats counted as a duplicate rather than an accepted event
     private int saveEvent(long batchId, long sourceId, NormalizedEvent event) {
         AccountLink link = lookupAccount(event.accountKey(), event.occurredAt());
         return jdbc.update("""
@@ -128,6 +130,9 @@ public class IngestService {
                 event.rawJson(), event.fingerprint());
     }
 
+    // Link to the account details that were in effect when the event happened
+    // If the event time is unknown, use the latest stored revision instead
+    //Missing account details do NOT stop the event from being saved
     private AccountLink lookupAccount(String accountKey, Instant occurredAt) {
         if (accountKey == null) return new AccountLink(null, null);
         Timestamp time = occurredAt == null ? null : Timestamp.from(occurredAt);
