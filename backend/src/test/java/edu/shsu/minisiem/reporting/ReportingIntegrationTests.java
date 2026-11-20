@@ -37,17 +37,21 @@ class ReportingIntegrationTests {
                 INSERT INTO import_batch(source_id, uploaded_by, status)
                 VALUES (?,?,'COMPLETED') RETURNING batch_id
                 """, Long.class, source, analyst);
-        event(batch, source, "ORIGINAL", FROM.plusMinutes(15), FROM.plusMinutes(16));
-        event(batch, source, "UNKNOWN", null, FROM.plusMinutes(35));
-        event(batch, source, "ORIGINAL", TO, TO); // end is exclusive, so not included
+        long firstEvent = event(batch, source, "IAM", "ORIGINAL", FROM.plusMinutes(15), FROM.plusMinutes(16));
+        long secondEvent = event(batch, source, "IAM", "UNKNOWN", null, FROM.plusMinutes(35));
+        long boundaryEvent = event(batch, source, "DNS", "ORIGINAL", TO, TO);
 
-        alert("DET-01", "HIGH", "NEW", "=1+1 dangerous text", FROM.plusMinutes(18));
-        alert("DET-01", "HIGH", "RESOLVED", "Already reviewed", FROM.plusMinutes(20));
+        long firstAlert = alert("DET-01", "HIGH", "NEW", "=1+1 dangerous text", FROM.plusMinutes(18));
+        long alertWithoutEvidence = alert("DET-01", "HIGH", "RESOLVED", "Already reviewed", FROM.plusMinutes(20));
         alert("DET-02", "LOW", "NEW", "ordinary alert", FROM.plusMinutes(30));
         alert("DET-03", "CRITICAL", "NEW", "Outside reporting range", TO);
 
-        incident(analyst, "OPEN", "=HYPERLINK(\"https://example.test\")", FROM.plusMinutes(41));
+        long openIncident = incident(analyst, "OPEN", "=HYPERLINK(\"https://example.test\")", FROM.plusMinutes(41));
         incident(analyst, "CLOSED", "Closed case", FROM.plusMinutes(50));
+        jdbc.update("INSERT INTO alert_event(alert_id,event_id) VALUES (?,?),(?,?),(?,?)",
+                firstAlert, firstEvent, firstAlert, secondEvent, firstAlert, boundaryEvent);
+        jdbc.update("INSERT INTO incident_alert(incident_id,alert_id) VALUES (?,?),(?,?)",
+                openIncident, firstAlert, openIncident, alertWithoutEvidence);
     }
 
     @Test
@@ -65,6 +69,13 @@ class ReportingIntegrationTests {
         assertEquals(1L, result.incidentsByStatus().get("OPEN").longValue());
         assertEquals(1L, result.incidentsByStatus().get("CLOSED").longValue());
         assertEquals(2L, result.eventsByCategory().get("IAM").longValue());
+        assertFalse(result.eventsByCategory().containsKey("DNS")); // the evidence event is outside the range
+        assertEquals(1L, result.alertsByCategory().get("IAM").longValue());
+        assertEquals(1L, result.alertsByCategory().get("DNS").longValue());
+        assertEquals(2L, result.alertsByCategory().get("UNCATEGORIZED").longValue());
+        assertEquals(1L, result.incidentsByCategory().get("IAM").longValue());
+        assertEquals(1L, result.incidentsByCategory().get("DNS").longValue());
+        assertEquals(1L, result.incidentsByCategory().get("UNCATEGORIZED").longValue());
         assertEquals(2L, result.alertsByRule().get("DET-01").longValue());
         assertEquals(1L, result.alertsByRule().get("DET-02").longValue());
         assertEquals(2, result.recentHighAlerts().size());
@@ -79,6 +90,8 @@ class ReportingIntegrationTests {
         assertEquals(FROM, result.trend().getFirst().start());
         assertEquals(2L, result.trend().stream().mapToLong(ReportingService.TrendPoint::events).sum());
         assertEquals(3L, result.trend().stream().mapToLong(ReportingService.TrendPoint::alerts).sum());
+        assertEquals(2L, result.trend().stream().mapToLong(ReportingService.TrendPoint::incidents).sum());
+        assertEquals(1L, result.trend().get(8).incidents()); // 10:40 bucket
         assertEquals(1L, result.trend().get(3).events()); // 10:15
         assertEquals(1L, result.trend().get(7).events()); // 10:35, UNKNOWN event
         assertEquals(0L, result.trend().getFirst().alerts());
@@ -93,7 +106,10 @@ class ReportingIntegrationTests {
         assertTrue(csv.contains("\"totals\",\"incidents\",\"2\""));
         assertTrue(csv.contains("\"open_alerts_by_severity\",\"HIGH\",\"1\""));
         assertTrue(csv.contains("\"alerts_by_rule\",\"DET-01\",\"2\""));
+        assertTrue(csv.contains("\"alerts_by_category\",\"DNS\",\"1\""));
+        assertTrue(csv.contains("\"incidents_by_category\",\"IAM\",\"1\""));
         assertTrue(csv.contains("\"trend_events\",\"2024-03-11T10:15Z\",\"1\""));
+        assertTrue(csv.contains("\"trend_incidents\",\"2024-03-11T10:40Z\",\"1\""));
     }
 
     @Test
@@ -138,29 +154,29 @@ class ReportingIntegrationTests {
         return reports.range("24h", FROM, TO);
     }
 
-    private void event(long batch, long source, String quality, OffsetDateTime occurred,
+    private long event(long batch, long source, String category, String quality, OffsetDateTime occurred,
                        OffsetDateTime received) {
         String hash = UUID.randomUUID().toString().replace("-", "")
                 + UUID.randomUUID().toString().replace("-", "");
-        jdbc.update("""
+        return jdbc.queryForObject("""
                 INSERT INTO event(batch_id, source_id, occurred_at, received_at, time_quality,
                                   category, event_type, outcome, raw_json, fingerprint)
-                VALUES (?, ?, ?, ?, ?, 'IAM', 'login', 'failed', '{}'::jsonb, ?)
-                """, batch, source, occurred, received, quality, hash);
+                VALUES (?, ?, ?, ?, ?, ?, 'login', 'failed', '{}'::jsonb, ?) RETURNING event_id
+                """, Long.class, batch, source, occurred, received, quality, category, hash);
     }
 
-    private void alert(String rule, String severity, String status, String reason, OffsetDateTime created) {
-        jdbc.update("""
+    private long alert(String rule, String severity, String status, String reason, OffsetDateTime created) {
+        return jdbc.queryForObject("""
                 INSERT INTO alert(rule_id, created_at, severity, status, reason, entity_key, match_key)
-                VALUES (?, ?, ?, ?, ?, 'test_account', ?)
-                """, rule, created, severity, status, reason, UUID.randomUUID().toString());
+                VALUES (?, ?, ?, ?, ?, 'test_account', ?) RETURNING alert_id
+                """, Long.class, rule, created, severity, status, reason, UUID.randomUUID().toString());
     }
 
-    private void incident(long actor, String status, String title, OffsetDateTime created) {
-        jdbc.update("""
+    private long incident(long actor, String status, String title, OffsetDateTime created) {
+        return jdbc.queryForObject("""
                 INSERT INTO incident(title, severity, status, created_by, created_at, updated_at, resolution)
-                VALUES (?, 'HIGH', ?, ?, ?, ?, ?)
-                """, title, status, actor, created, created,
+                VALUES (?, 'HIGH', ?, ?, ?, ?, ?) RETURNING incident_id
+                """, Long.class, title, status, actor, created, created,
                 "CLOSED".equals(status) ? "Investigated and closed" : null);
     }
 

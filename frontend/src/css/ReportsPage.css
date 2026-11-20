@@ -146,8 +146,31 @@
   flex-shrink: 0;
 }
 
-.export-csv-button:hover {
+.export-csv-button:not(:disabled):hover {
   background-color: #C91878;
+}
+
+.export-csv-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.report-feedback {
+  margin: 0.5rem 1%;
+  color: #97135B;
+  font-family: 'Passion One', sans-serif;
+  font-size: 18px;
+}
+
+.report-feedback button {
+  margin-left: 0.5rem;
+  padding: 0.15em 0.65em;
+  border: 1px solid #E0218A;
+  border-radius: 999px;
+  background: #FFECF6;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 
@@ -243,6 +266,12 @@
   border-collapse: collapse;
   table-layout: fixed;
   font-family: 'Passion One', sans-serif;
+  color: #97135B;
+}
+
+.report-category-table caption {
+  caption-side: bottom;
+  padding: 0.35rem 0.5rem;
   color: #97135B;
 }
 
@@ -372,6 +401,12 @@
   display: block;
   width: 150px;
   height: auto;
+}
+
+.severity-donut-label span {
+  color: #97135B;
+  font-family: 'Passion One', sans-serif;
+  font-size: 24px;
 }
 
 .severity-legend {

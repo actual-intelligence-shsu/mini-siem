@@ -69,7 +69,7 @@ class EventQueryIntegrationTests {
         assertEquals("UNKNOWN", all.content().get(2).timeQuality());
         assertTrue(all.content().get(0).sourceName().startsWith("search_source_"));
 
-        var pageTwo = new EventQueryService.Filters(1, 2, null, null, null, null,
+        var pageTwo = new EventQueryService.Filters(1, 2, null, null, null, batchId,
                 null, null, null, null, null, null, null, null, null, null, null, null);
         var page = service.search(pageTwo);
         assertEquals(3, page.totalElements());
@@ -87,12 +87,12 @@ class EventQueryIntegrationTests {
         assertEquals(1, result.totalElements());
         assertEquals(firstId, result.content().getFirst().eventId());
 
-        var onlyUnknown = new EventQueryService.Filters(0, 25, null, null, null, null,
+        var onlyUnknown = new EventQueryService.Filters(0, 25, null, null, null, batchId,
                 null, null, null, null, null, null, null, null, "UNKNOWN", null, null, null);
         assertEquals(unknownId, service.search(onlyUnknown).content().getFirst().eventId());
 
         var timeRange = new EventQueryService.Filters(0, 25, OffsetDateTime.parse("2026-11-10T00:00:00Z"),
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, batchId, null, null, null, null, null, null, null, null, null, null, null, null);
         assertEquals(2, service.search(timeRange).totalElements()); // UNKNOWN has no occurred_at
     }
 
@@ -104,7 +104,7 @@ class EventQueryIntegrationTests {
         assertEquals(1, matches.totalElements());
         assertEquals(firstId, matches.content().getFirst().eventId());
         assertEquals(1, matches.content().getFirst().alertCount());
-        var otherSeverity = new EventQueryService.Filters(0, 25, null, null, null, null,
+        var otherSeverity = new EventQueryService.Filters(0, 25, null, null, null, batchId,
                 null, null, null, null, null, null, null, null, null, "LOW", null, null);
         assertEquals(0, service.search(otherSeverity).totalElements());
     }
@@ -134,11 +134,11 @@ class EventQueryIntegrationTests {
 
     @Test
     void keywordSearchEscapesSqlWildcardsAndMatchesPlainText() {
-        var percent = new EventQueryService.Filters(0, 25, null, null, null, null,
+        var percent = new EventQueryService.Filters(0, 25, null, null, null, batchId,
                 null, null, null, null, null, null, null, null, null, null, null, "%");
         assertEquals(firstId, service.search(percent).content().getFirst().eventId());
         assertEquals(1, service.search(percent).totalElements());
-        var login = new EventQueryService.Filters(0, 25, null, null, null, null,
+        var login = new EventQueryService.Filters(0, 25, null, null, null, batchId,
                 null, null, null, null, null, null, null, null, null, null, null, "LOGIN");
         assertEquals(3, service.search(login).totalElements());
     }
@@ -177,8 +177,8 @@ class EventQueryIntegrationTests {
                 host, srcIp, dstIp, rawJson, fingerprint);
     }
 
-    private static EventQueryService.Filters filters() {
-        return new EventQueryService.Filters(0, 25, null, null, null, null,
+    private EventQueryService.Filters filters() {
+        return new EventQueryService.Filters(0, 25, null, null, null, batchId,
                 null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }
