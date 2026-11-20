@@ -40,6 +40,7 @@ public class EventNormalizer {
             throw new InvalidRecordException("Each line must contain one JSON object");
         }
 
+        // The selected source tells us which set of required fields to check, differentt log formats can then use the same event fields
         String category = sourceCategory.toUpperCase(Locale.ROOT);
         SourceAdapter adapter = adapters.stream()
                 .filter(candidate -> candidate.supports(category))
@@ -166,6 +167,7 @@ public class EventNormalizer {
         throw new InvalidRecordException(field + " must be an IPv4 or IPv6 address");
     }
 
+    // Make a repeatable identifier for the raw record and its source. the database uses this to avoid saving an identical record twice <3
     private String fingerprint(long sourceId, JsonNode raw) {
         String canonical = json.writeValueAsString(sorted(raw));
         byte[] input = (sourceId + "\n" + canonical).getBytes(StandardCharsets.UTF_8);

@@ -172,6 +172,7 @@ public class ContextService {
         if (expectedVersion != null && expectedVersion != account.version()) {
             throw AdminChecks.conflict("Account context changed; reload and retry");
         }
+        //identical data at the same effective time needs no new revision, a real change must be newer so the account history stays in order!
         RevisionView latest = latest(account.id());
         if (latest != null) {
             int comparison = details.effectiveAt().toInstant().compareTo(latest.effectiveAt().toInstant());

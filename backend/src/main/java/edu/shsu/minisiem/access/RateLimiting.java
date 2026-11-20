@@ -43,6 +43,7 @@ public class RateLimiting extends OncePerRequestFilter {
         int limit = getLimit(path, method);
         long now = System.currentTimeMillis();
 
+        // count requests by address, HTTP method, and path. Signed-in users also have their own counter for that method and path too
         String ipKey = "ip:" + request.getRemoteAddr() + ":" + method + ":" + path;
 
         if(!checkLimit(ipKey,limit,now,response)) {
@@ -62,6 +63,7 @@ public class RateLimiting extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    // only one thread can change these counters at a time, even when several requests arrive together.
     private synchronized boolean checkLimit(
         String key, int limit, long now, HttpServletResponse response) throws IOException{
         // Keep the in-memory list bounded as old rate-limit windows expire.
@@ -84,6 +86,7 @@ public class RateLimiting extends OncePerRequestFilter {
 
 
         if (ip.count > limit) {
+            // Tell the client how many seconds remain in this counting period
             long remaining = time - (now -ip.start);
             long retry = Math.max(1, (remaining + 999)/1000);
 

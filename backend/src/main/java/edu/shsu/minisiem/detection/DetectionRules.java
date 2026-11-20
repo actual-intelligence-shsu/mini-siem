@@ -75,6 +75,7 @@ public final class DetectionRules {
     private static final Comparator<Event> BY_TIME = Comparator.comparing(Event::occurredAt)
             .thenComparingLong(Event::id);
 
+    // Each rule looks for a different pattern and returns matches with evidence, DetectionEngine handles saving the results to the database.
     public static List<Match> evaluate(Config config, List<Event> events, Map<String, AccountStatus> accountStatuses) {
         if (!config.enabled()) return List.of();
         return switch (config.ruleId()) {
@@ -105,6 +106,7 @@ public final class DetectionRules {
                         Map.of("failedLogins", window.size(), "windowSeconds", config.number("window_seconds"))));
     }
 
+    //collect approvals separately so we can check if a burst of denials is followed by an approval for the same account :D
     private static List<Match> mfaFatigue(Config config, List<Event> events) {
         Map<String, List<Event>> approvals = grouped(events, e -> "MFA".equals(e.category())
                         && Set.of("APPROVE", "APPROVED", "ALLOW", "SUCCESS").contains(e.outcome())
@@ -256,6 +258,7 @@ public final class DetectionRules {
 
     private interface WindowMatch { Match create(String key, List<Event> events); }
 
+    // Walk through each time-sorted group with two positions, the window grows until it reaches the time limit, then we check if enough events fit inside. aaaand my cat just threw up, great :(
     private static List<Match> windows(Config config, List<Event> events, Predicate<Event> eligible,
                                        Function<Event, String> keyer, int minimum, int windowSeconds,
                                        WindowMatch factory) {
@@ -311,6 +314,7 @@ public final class DetectionRules {
                         continue;
                     }
                 }
+                // Remove the oldest event from the window. Only remove its value from the map when no other event in the window has that value.
                 K leaving = distinctKey.apply(sequence.get(i));
                 int left = counts.get(leaving) - 1;
                 if (left == 0) counts.remove(leaving);
