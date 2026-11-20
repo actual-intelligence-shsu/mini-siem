@@ -157,7 +157,7 @@ Look for `BUILD SUCCESS`, zero failures/errors, and the smoke-test `PASS`.
 
 - **No saved search or attaching standalone events to incidents yet.** FR-11 is desired, and the new incident management API is documented in [`incident-development.md`](incident-development.md).
 - **No general event export yet.** Reporting/export is a separate module.
-- **Performance:** the search uses the existing V3 indexes and bounded pages. See [Performance Acceptance](performance-acceptance.md) for the scale benchmark.
+- **Performance:** the search uses the existing V3 indexes and bounded pages.
 - **No text search through entire `raw_json`.** That would be a larger and slower feature and isn't needed for the basic URS search.
 - **No extra audit rows for every read/search.** William's audit log records important changes; this read-only endpoint doesn't change saved state.
 - **Read-only by design.** An event's normalized fields and original source data aren't editable through this endpoint.

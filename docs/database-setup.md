@@ -166,6 +166,6 @@ From the project folder, with PostgreSQL running, use the two checks in the [qui
 - `bash scripts/db-smoke-test.sh` checks tables, rules, relationships, constraints, historical records, and versioned updates. Its test data is rolled back automatically.
 - `(cd backend && ./mvnw test)` runs the Java tests after you load `.env` as shown in the quickstart.
 
-The module tests are in `backend/src/test/java/`; [Acceptance Foundation](acceptance-foundation.md) describes the reproducible acceptance fixtures.
+The module tests are in `backend/src/test/java/`.
 
 Never add `.env`, local certificates, private keys, Docker database files, or generated backups to Git.

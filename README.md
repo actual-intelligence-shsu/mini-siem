@@ -48,11 +48,7 @@ These explain what the project is supposed to do and how the system is designed.
 
 ### Testing, Recovery, and Acceptance
 
-- [Acceptance Foundation](docs/acceptance-foundation.md)
-- [Performance Acceptance](docs/performance-acceptance.md)
 - [Recovery Rehearsal](docs/recovery-rehearsal.md)
-- [Required Requirements Crosswalk](docs/required-requirements-crosswalk.md)
-- [Release Checklist](docs/release-checklist.md)
 
 ## Tech Stack
 
@@ -124,7 +120,7 @@ There is **no separate `database/` directory** because Flyway migrations already
 
 ## Development and Verification
 
-For frontend work, see [Frontend Integration Notes](docs/frontend-integration-notes.md) and the [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md). For testing the system, use the [acceptance fixtures](docs/acceptance-foundation.md), [performance tooling](docs/performance-acceptance.md), [recovery rehearsal](docs/recovery-rehearsal.md), and [release checklist](docs/release-checklist.md).
+For frontend work, see [Frontend Integration Notes](docs/frontend-integration-notes.md) and the [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md). For testing the system, use the [recovery rehearsal](docs/recovery-rehearsal.md).
 
 The backend can ingest events, create alerts, search evidence, manage incidents, and return dashboard/report data. We also have retention, local HTTPS, operator recovery scripts, and isolated recovery/performance tests now!! No new feature is considered verified until its tests pass locally but usually I test things well enough before merging<3
 

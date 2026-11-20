@@ -139,7 +139,7 @@ The notes below describe how ingestion connects to the other modules.
 - **Detection engine:** DET-01 through DET-08 are now evaluated during ingestion, alerts and evidence are saved, and batches finish `COMPLETED`. The logic and limitations are explained in `docs/detection-development.md`. I did the ingestion-side hookup. Account-context CSV loading finally has its own admin API now! :3
 - **Source and user setup:** The database tables exist, but there are no default admin logins or source definitions seeded. The new admin API can create users and sources after the very first local administrator is bootstrapped.
 - **Frontend:** the multipart API accepts `sourceId` and `file` fields.
-- **Upload limits:** The current Java code limits uploads to **50 MB**, **20,000 lines**, and **65,536 characters per line**. Oversized lines are rejected individually; a file over the upload limit or row-count limit is rejected as a whole. See [Performance Acceptance](performance-acceptance.md) for the ingestion benchmark.
+- **Upload limits:** The current Java code limits uploads to **50 MB**, **20,000 lines**, and **65,536 characters per line**. Oversized lines are rejected individually; a file over the upload limit or row-count limit is rejected as a whole.
 
 ## Where the code lives
 

@@ -119,7 +119,7 @@ For React `fetch` requests that need the login cookies, use `credentials: "inclu
 
 - **React login page:** `frontend/src/pages/Login.tsx` uses the session API.
 - **Audit service:** login/logout now call the shared audit service. William's audit foundation is integrated with the newer backend modules.
-- **Detection:** accepted uploads now run DET-01 through DET-08 and can create linked alerts. See [Acceptance Foundation](acceptance-foundation.md) for positive/normal fixtures.
+- **Detection:** accepted uploads now run DET-01 through DET-08 and can create linked alerts.
 - **Account creation screen/API:** the Admin user-management API now exists, but there is no self-registration feature or automatic first-Admin bootstrap. Use the local setup steps below for the first test Admin.
 - **HTTPS deployment:** the local Caddy HTTPS entry point and security checks are described in [HTTPS Deployment](https-deployment.md).
 

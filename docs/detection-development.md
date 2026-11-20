@@ -1,6 +1,6 @@
 # Detection engine & alerts development guide :3
 
-**Big docs update:** This document started as a DET feature-branch guide. DET-01 through DET-08, incidents, dashboard/report APIs, and HTTPS are now present in the combined backend. Follow [First-Time Setup](first-time-setup.md) to run the current app, and [Acceptance Foundation](acceptance-foundation.md) for the final rule fixtures.
+**Big docs update:** This document started as a DET feature-branch guide. DET-01 through DET-08, incidents, dashboard/report APIs, and HTTPS are now present in the combined backend. Follow [First-Time Setup](first-time-setup.md) to run the current app.
 
 Hi guys!! We've reached the part where the Mini-SIEM stops being a box that just *stores* logs and starts being a box that *notices suspicious things*. BIG PROGRESS!!!!!
 
@@ -128,7 +128,7 @@ For DET-03, a mere JSONL account name does not prove an employee is terminated. 
 - **Incident management:** see [`incident-development.md`](incident-development.md). This detection guide covers alerts, not those screens.
 - **Account-context CSV loading is now available** through `POST /api/v1/admin/context/import`, but it still needs an administrator to upload the file BEFORE importing related events. Simply merging the CSV doesn't load it. See `administration-development.md`.
 - **Reports, backup/restore and event search:** see [Reporting](reporting-development.md), [Recovery](retention-recovery-development.md), and [Event Search](event-search-development.md).
-- **Tuning/performance:** see [Performance Acceptance](performance-acceptance.md) for the scale and ingestion test procedure. Scans currently review relevant time ranges; larger production loads would benefit from bounded/entity-specific SQL and additional indexing.
+- **Tuning/performance:** Scans currently review relevant time ranges; larger production loads would benefit from bounded/entity-specific SQL and additional indexing.
 - **Network classification:** Using private versus public IP ranges is a classroom default, not a configurable company asset inventory.
 - **Rule configuration changes** affect new evaluations; existing alert settings snapshots remain as written. Re-evaluating old batches uses the current configuration and can add new matches. There is no full historical "what would have happened under the old rule revision?" simulator.
 - **Audit limitations:** Status and admin rule changes audit successful changes through William's service after their database operations. For enterprise-grade guarantees, a transactional outbox would make business-change/audit delivery atomic across crashes. That is beyond this first capstone pass.

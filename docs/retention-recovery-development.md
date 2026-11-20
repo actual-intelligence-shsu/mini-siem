@@ -109,7 +109,6 @@ The branch adds real PostgreSQL integration tests for preview counts, received-v
 
 - **Backend ops:** `backup_job` exists, but the Admin backup route uses the host script and there is no jobs list/restore API. We intentionally did NOT try to squeeze a dangerous online restore into this branch. See [Recovery Rehearsal](recovery-rehearsal.md).
 - **Network/security:** see [HTTPS Deployment](https-deployment.md).
-- **Testing:** see [Performance Acceptance](performance-acceptance.md) and [Acceptance Foundation](acceptance-foundation.md).
 - **Frontend:** see [Frontend API Map](frontend-api-ui-map.md) for the two-step retention preview/confirm API.
 
 ## Windows note for the Admin Backup API (Kahner branch)
