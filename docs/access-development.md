@@ -6,7 +6,7 @@
 
 I wrote this guide and made some follow-up changes so Hudson's work could connect to our newer PostgreSQL database and ingestion feature. Those follow-up changes include mapping fixes, integration code, a couple extra browser-facing endpoints, tests, and documentation. **Credit for the core access module belongs to Hudson.** Please do not read my documentation commit as me claiming otherwise!!<3
 
-**A friendly grain-of-salt warning:** I may have misunderstood a detail while writing this, and this guide is a simplified explanation of code that may keep changing. If something sounds confusing, incomplete, or questionable, please ask Hudson or me! Hudson knows his access implementation, and I'm happy to help with the integration side. I'll review and fix any mismatches with the other modules myself. Nobody needs to unexpectedly inherit a mystery debugging quest because of something I wrote here. :3
+**A friendly grain-of-salt warning:** I may have misunderstood a detail while writing this, and this guide is a simplified explanation of code that may keep changing. If something sounds confusing, incomplete, or questionable, please ask Hudson or me! Hudson knows his access implementation, and I'm happy to help with the integration side. Nobody needs to unexpectedly inherit a mystery debugging quest because of something I wrote here. :3
 
 If you're completely new to the backend, you're welcome here! You don't need to understand all of Java, Spring Security, or databases to follow along.
 
@@ -101,9 +101,9 @@ A login request has a small JSON body:
 
 The backend responds with the user's ID, username, and role if the login succeeds. It does not return the password. For normal browser development, React can call `/api/v1/...` URLs. Our `frontend/vite.config.ts` uses **Vite's built-in development proxy** to forward `/api` requests to Spring Boot at `http://localhost:8080`. That's a feature Vite provides, not a fancy networking system we made ourselves.
 
-For React `fetch` requests that need the login cookies, use `credentials: "include"`. POST requests also need the CSRF header. The frontend login page still has to implement the actual on-screen form and request flow.
+For React `fetch` requests that need the login cookies, use `credentials: "include"`. POST requests also need the CSRF header.
 
-## What is already done, and what's still being connected
+## Access and its connections
 
 **Already present in the integrated access branch:**
 
@@ -115,15 +115,13 @@ For React `fetch` requests that need the login cookies, use `credentials: "inclu
 
 **As of the November 11, 2026 local test run:** The combined branch had **27 passing Java tests**, zero failures, and zero errors; the database smoke test also passed. That's good evidence for our current Windows/PostgreSQL setup. It doesn't replace testing the finished React page or running the whole project on another computer.
 
-**Still separate or unfinished in the current repo:**
+**Related modules and workflows:**
 
-- **React login page:** the backend routes exist and Vite can proxy requests, but the completed Login UI and browser acceptance test are not present in this `main` snapshot.
+- **React login page:** `frontend/src/pages/Login.tsx` uses the session API.
 - **Audit service:** login/logout now call the shared audit service. William's audit foundation is integrated with the newer backend modules.
-- **Detection:** accepted uploads now run DET-01 through DET-08 and can create linked alerts. The positive/normal acceptance fixtures still need their documented final results.
+- **Detection:** accepted uploads now run DET-01 through DET-08 and can create linked alerts.
 - **Account creation screen/API:** the Admin user-management API now exists, but there is no self-registration feature or automatic first-Admin bootstrap. Use the local setup steps below for the first test Admin.
-- **Final deployment checks:** the local Caddy HTTPS entry point now exists. Browser login, cookie, authorization and other final integrated checks still require real frontend pages.
-
-**A very important teammate note:** If some other branch uses different names, fields, roles, URLs, or assumptions, please do not panic or feel you need to fix it on Hudson's behalf. I will go through the integrations and adjust what needs adjusting. I may have misunderstood a design detail in this guide, so ask Hudson or me before treating any ambiguous sentence as an assignment :3
+- **HTTPS deployment:** the local Caddy HTTPS entry point and security checks are described in [HTTPS Deployment](https-deployment.md).
 
 ## Testing it locally (Git Bash on Windows)
 
@@ -164,7 +162,7 @@ To start the backend afterward, run:
 bash scripts/run-backend.sh
 ```
 
-Leave that terminal open while you're using the backend. For the React development server, a separate terminal inside `frontend/` can run `npm ci` (first setup) and `npm run dev`. You'll still need the frontend pages themselves to be wired to the API.
+Leave that terminal open while you're using the backend. For the React development server, a separate terminal inside `frontend/` can run `npm ci` (first setup) and `npm run dev`.
 
 ## Optional: actually log in and upload a file by hand
 
@@ -261,7 +259,7 @@ A `401` from an upload **before logging in** is expected and good: the administr
 
 Hudson deserves a huge thank-you for building the core access module, especially after grinding through the login and session work. It's a real contribution that we can now test together with ingestion!
 
-I handled documentation and integration changes to help his branch fit the newer database/ingestion work. If anything in this document is incorrect, confusing, outdated, or overly confident, **please take it with a grain of salt and ask either Hudson or me**. We'll figure out the intended behavior from the code and tests, and **I'll take responsibility for fixing cross-module mismatches**. Nobody needs to decipher cryptic instructions or worry that an unfinished connection means they personally messed something up.
+I handled documentation and integration changes to help his branch fit the newer database/ingestion work. If anything in this document is incorrect, confusing, outdated, or overly confident, **please take it with a grain of salt and ask either Hudson or me**. We'll figure out the intended behavior from the code and tests. Nobody needs to decipher cryptic instructions or worry that an unfinished connection means they personally messed something up.
 
 Related guides: [Event Ingestion](ingestion-development.md), [Database Quickstart](database-quickstart.md), and [System Design](system-design.md).
 

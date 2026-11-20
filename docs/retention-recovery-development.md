@@ -13,7 +13,7 @@ OKAY we have most of the backend now, but one thing the URS still asks for is **
 
 ## 2. two-step admin retention
 
-These are real backend endpoints, not React screens (the frontend team still needs to make that UI!):
+These are the backend endpoints:
 
 | Request | What it does |
 | --- | --- |
@@ -97,20 +97,19 @@ bash scripts/db-backup.sh
 3. Make an obvious change AFTER the backup, e.g. create a unique test source with the admin endpoint or change the test incident status. Confirm the change really saved.
 4. **Stop the Java backend and other writers**; run `bash scripts/db-restore.sh backups/<your actual filename>.dump`. It asks for the literal word `RESTORE` and makes a protective snapshot before replacing anything.
 5. Run `bash scripts/db-integrity-check.sh > backups/after-restore-check.txt` and compare the two with `diff -u backups/before-restore-check.txt backups/after-restore-check.txt`. The test change should be gone and the earlier event/alert/incident links and counts should be back.
-6. Restart the backend and run `bash scripts/db-smoke-test.sh`. Save the commands/output and machine details for your AC-11 submission evidence.
+6. Restart the backend and run `bash scripts/db-smoke-test.sh`.
 
-All this is an **operator (us) workflow**. It isn't safe to have an HTTP request run `pg_restore` while the same Spring Boot process is writing to PostgreSQL. The System Design calls for maintenance mode, allowlisted backup IDs, `backup_job` tracking, and auditable web-initiated backups/restores. **A host-side Admin backup action and `backup_job` row now exist**, but the HTTPS container cannot execute that host script as configured; a restore API/maintenance barrier is not implemented. These scripts/verification still cover the manual recovery path bc it's easier. We cant say full REC-01..03 are acceptance-complete until we prove the workflow and records recovery/audit evidence.
+All this is an **operator (us) workflow**. It isn't safe to have an HTTP request run `pg_restore` while the same Spring Boot process is writing to PostgreSQL. The System Design calls for maintenance mode, allowlisted backup IDs, `backup_job` tracking, and auditable web-initiated backups/restores. **A host-side Admin backup action and `backup_job` row now exist**, but the HTTPS container cannot execute that host script as configured; a restore API/maintenance barrier is not implemented. The operator rehearsal covers the manual recovery path, not the complete web-initiated REC-01..03 workflow.
 
 ## 5. tests and local setup
 
 The branch adds real PostgreSQL integration tests for preview counts, received-vs-occurred time, evidence/incident consistency, original notes, successful audit, stale preview, wrong confirmation, repeated preview and a real SQL-failure rollback. There's also a real HTTP test for Analyst/Admin access and missing CSRF.
 
-## 6. what's still left after merging?
+## 6. related guides
 
-- **Backend ops:** make the existing host-script Admin backup route work safely in the HTTPS deployment, and decide the supported restore/maintenance workflow. `backup_job` exists, but a complete Admin jobs list/restore API does not. We intentionally did NOT try to squeeze a dangerous online restore into this branch. (Manual scripts are useful in the meantime.)
-- **Network/security:** local browser HTTPS using our project CA now exists; still verify browser trust, real user cookies, role checks and no leaked secrets.
-- **Testing:** scale seed, 10k import, five-session backend benchmark and an isolated restore rehearsal now have tooling. Save actual results and finish the 60-minute browser-integrated stability, detection fixture evidence, and AC-11 final walkthrough.
-- **Frontend:** Login, Dashboard, Events, Alerts, Incidents, Reports and Admin pages (including a **two-step** retention confirmation form), all calling the real APIs!
+- **Backend ops:** `backup_job` exists, but the Admin backup route uses the host script and there is no jobs list/restore API. We intentionally did NOT try to squeeze a dangerous online restore into this branch. See [Recovery Rehearsal](recovery-rehearsal.md).
+- **Network/security:** see [HTTPS Deployment](https-deployment.md).
+- **Frontend:** see [Frontend API Map](frontend-api-ui-map.md) for the two-step retention preview/confirm API.
 
 ## Windows note for the Admin Backup API (Kahner branch)
 

@@ -30,7 +30,7 @@ docker compose up -d db
 bash scripts/run-backend.sh
 ```
 
-You must log in using `POST /api/v1/session/login`, keep the session cookie, and send the current `X-XSRF-TOKEN` for requests that **change** things. The frontend will do this later. If using curl manually, the sequence is:
+You must log in using `POST /api/v1/session/login`, keep the session cookie, and send the current `X-XSRF-TOKEN` for requests that **change** things. If using curl manually, the sequence is:
 
 1. GET `/api/v1/session/csrf` and save the cookies/token.
 2. POST `/api/v1/session/login` with the cookie + token and username/password.
@@ -147,7 +147,7 @@ The three new admin controllers live under `/api/v1/admin/**`, so Hudson's acces
 
 If you need to see them, GET `/api/v1/admin/audit` as an admin. Password values and hashes are **not** logged. Imported CSV records are not duplicated into the audit trail; we only record summary counts for the import. This audit behavior is on top of the code William already wrote, so shout-out to William and Hudson!! :3
 
-## 7. how to test before merging
+## 7. how to test locally
 
 With Docker/Desktop DB running and `.env` loaded (from the repository root in Git Bash):
 
@@ -162,16 +162,16 @@ git diff --check
 git status --short
 ```
 
-Look for `BUILD SUCCESS`, `Failures: 0, Errors: 0`, and `PASS: Smoke test rolled back all sample records`. The new tests check real PostgreSQL insert/update behavior, idempotent CSV reuploads, timestamps, stale version 409s, role enforcement, CSRF and audit activity. These tests haven't been run on your laptop by this document's author; plz wait for the actual green test output before calling this branch done!! I plan on doing this rn tho!
+Look for `BUILD SUCCESS`, `Failures: 0, Errors: 0`, and `PASS: Smoke test rolled back all sample records`. The new tests check real PostgreSQL insert/update behavior, idempotent CSV reuploads, timestamps, stale version 409s, role enforcement, CSRF and audit activity.
 
 **Little warning:** unit/integration tests usually roll back their data on purpose. Uploading the CSV through the running API, on the other hand, *persists* the sample accounts in your local database. That's expected; it's a real admin action.
 
-## 8. future work / limitations
+## 8. implementation notes
 
-- A React/Barbie-themed admin UI still needs to call these APIs; until then curl/Postman work fine. curl is the goat<3
-- No public account registration by design: admins create users after the **first** local admin is bootstrapped. And this also means we dont need the login page's "create account" button but ill dm yall that in discord instead of leaving just this msg as the source of truth for that lol
+- The admin endpoints can also be used directly with curl/Postman. curl is the goat<3
+- No public account registration by design: admins create users after the **first** local admin is bootstrapped.
 - New account-context changes do not retroactively rewrite old imported events or reopen previously decided alerts.
 - Source metadata is currently updated under a DB row lock, but the `source` table doesn't have a row-version field. User/context edits **do** have version checks.
-- Backups, restores, retention controls, and bulk user management are separate future admin work! And i dont even remember if its in our system design so maybe we wont need to implement it at all!
+- Backup and retention endpoints and the operator restore scripts are covered in [Retention and Recovery](retention-recovery-development.md).
 
 If anything in here makes no sense, ping someone on the team and we'll figure it out together. plz don't suffer alone lol :3

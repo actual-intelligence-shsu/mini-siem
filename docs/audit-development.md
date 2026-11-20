@@ -2,7 +2,7 @@
 
 This guide explains **the audit service William built**, how it fits into the Mini-SIEM, and the small integration changes made so it can be used by the existing backend. William built the original `AuditEntry`, `AuditRepository`, `AuditService`, and first integration test. The subsequent integration work corrected some mappings and attached the service to existing access and ingestion endpoints. Thank you, William!!
 
-Please take this as a friendly development guide, not a claim that every planned page or module already exists (WORKING ON EM STILL I PROMISE). If something sounds confusing, ask William or Erik! We can straighten it out together, no mysterious homework required :3
+Please take this as a friendly development guide, not a claim that every planned page or module already exists. If something sounds confusing, ask William or Erik! We can straighten it out together, no mysterious homework required :3
 
 ## What is an audit trail?
 
@@ -66,7 +66,7 @@ auditService.logAction(userId, username, "RULE_SETTING_CHANGE", "RULE_SETTING",
 
 For failed attempts, use `FAILURE`. Avoid including passwords, access tokens, credential hashes, or sensitive secrets in `detailsJson`. It must be either `null` or a valid JSON **object** (`{...}`), not a list, raw string, or malformed JSON. The database limits action/target fields to 100 characters.
 
-**Big docs update:** user administration, account-context changes, incident status/notes, retention, login/logout, detection-rule changes and alert dispositions now write audit records; William's original audit-service work remains the foundation. The Admin backup API also audits its attempt when run in a supported host environment. Restore auditing and full containerized backup/restore administration still need separate verification :3
+**Big docs update:** user administration, account-context changes, incident status/notes, retention, login/logout, detection-rule changes and alert dispositions now write audit records; William's original audit-service work remains the foundation. The Admin backup API also audits its attempt when run in a supported host environment. See [Recovery Rehearsal](recovery-rehearsal.md) for the operator workflow. :3
 
 ## Running the tests
 
@@ -86,12 +86,12 @@ The new integration tests exercise a real PostgreSQL database, including a commi
 
 Pretty pretty plz do not commit `.env`, `local-certs/`, database backups, or local passwords. The audit branch previously changed `application.properties` to use a hard-coded administrator credential; that change has been reverted to the normal `.env` application-user configuration. If ur real password was exposed through published Git history, **u gotta rotate that password**; just deleting it from a new commit does not erase the older commit.
 
-## Known limitations and future work
+## Known limitations
 
-- Only the application routes listed above currently **call** the audit writer. The remaining FR-29 action categories require their own future services/endpoints.
+- Audit coverage is limited to the application routes listed above.
 - Upload audit entries are written **after** the import transaction completes. A successful import with a subsequent audit-storage failure can result in an error response even though the batch was saved; inspect the batch before retrying. This is a known integration tradeoff, not a claim of fully atomic import + audit.
 - Requests blocked by rate limiting or CSRF protection before reaching the login controller are not yet logged as rejected login attempts. Normal rejected credentials **are** logged.
-- Audit entries are immutable against updates; the database still permits controlled deletion for approved retention operations when those are implemented.
-- There is no standalone frontend audit page in this branch. The route is ready for the frontend team to connect later (or I can do it, we'll cross that road when we get there).
+- Audit entries are immutable against updates; the database still permits controlled deletion for approved retention operations.
+- The audit API is `GET /api/v1/admin/audit`.
 
 William's big core idea here is **one shared service recording an actor, action, target, timestamp, result, and details**~ Very epic and good again, mhm mhm :3 big help

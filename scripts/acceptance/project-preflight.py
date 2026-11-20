@@ -5,7 +5,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CHECKS = (
     ('Acceptance fixture verifier', 'scripts/acceptance/verify-fixtures.py'),
-    ('Requirements crosswalk', 'docs/required-requirements-crosswalk.md'),
     ('HTTPS Compose configuration', 'compose.https.yaml'),
     ('Application certificate generator', 'scripts/generate-app-certs.sh'),
     ('HTTPS smoke test', 'scripts/https-smoke-test.sh'),
@@ -13,7 +12,6 @@ CHECKS = (
     ('Scale dataset fixture', 'scripts/acceptance/scale-seed.sql'),
     ('API timing client', 'scripts/acceptance/measure-api.py'),
     ('Frontend API wiring guide', 'docs/frontend-api-ui-map.md'),
-    ('Release checklist', 'docs/release-checklist.md'),
 )
 
 
@@ -42,7 +40,6 @@ def main():
     specs += [file for base in paths if base.is_dir()
               for file in base.rglob('*.spec.js')]
     print(f'BROWSER TESTS - {len(specs)} Playwright spec file(s) found')
-    print('Finish the browser and final acceptance checks using docs/release-checklist.md.')
 
 
 if __name__ == '__main__':

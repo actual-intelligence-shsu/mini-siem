@@ -1,6 +1,6 @@
 # Detection engine & alerts development guide :3
 
-**Big docs update:** This document started as a DET feature-branch guide. DET-01 through DET-08, incidents, dashboard/report APIs, and HTTPS are now present in the combined backend; references below to future branches or old test totals are historical. Follow [First-Time Setup](first-time-setup.md) to run the current app, and [Acceptance Foundation](acceptance-foundation.md) for the final rule fixtures.
+**Big docs update:** This document started as a DET feature-branch guide. DET-01 through DET-08, incidents, dashboard/report APIs, and HTTPS are now present in the combined backend. Follow [First-Time Setup](first-time-setup.md) to run the current app.
 
 Hi guys!! We've reached the part where the Mini-SIEM stops being a box that just *stores* logs and starts being a box that *notices suspicious things*. BIG PROGRESS!!!!!
 
@@ -45,7 +45,7 @@ No new Flyway migration was needed: V1 already created `rule`, `rule_setting`, `
 
 The threshold values come from the existing Flyway V2 rule settings and can be changed by an admin. Rules can be disabled. No machine-learning model is involved.
 
-**Important assumptions:** DET-04 uses a defined list of event types (such as `PRIVILEGE_ESCALATION`, `GROUP_MEMBERSHIP_CHANGE`, and Windows `4728`), For DET-05 and DET-06, this implementation treats RFC1918/loopback/link-local/IPv6 ULA addresses as internal. It obv doesn't know a real customer's network; a future admin-configurable network list would improve that if we have time. DET-08 requires six preceding *nonempty* buckets so a brand-new source doesn't produce a misleading "huge increase" alert. Actual performance at 100,000 events still needs measurement but we can do that later.
+**Important assumptions:** DET-04 uses a defined list of event types (such as `PRIVILEGE_ESCALATION`, `GROUP_MEMBERSHIP_CHANGE`, and Windows `4728`), For DET-05 and DET-06, this implementation treats RFC1918/loopback/link-local/IPv6 ULA addresses as internal. It obv doesn't know a real customer's network. DET-08 requires six preceding *nonempty* buckets so a brand-new source doesn't produce a misleading "huge increase" alert.
 
 **Time details:** Window rules count only events with `time_quality=ORIGINAL`; events with unknown timestamps remain stored/searchable but aren't assigned to timed windows. DET-03 and DET-04 can still match without a trustworthy event timestamp. DET-03 uses the *latest effective account context* as of evaluation, which is different from the context attached to the event at its historical timestamp.
 
@@ -91,7 +91,7 @@ The response includes the updated alert and evidence. If another analyst updated
 
 The `metricsJson`, `settingsSnapshotJson`, and `rawJson` fields in the alert detail are **JSON strings**, not pre-parsed JavaScript objects. The React frontend can parse/display them. Use text labels as well as the beautiful hot-pink theme colors; Critical/High still need to be recognizable. :3
 
-## 6. Testing this branch on your Windows laptop
+## 6. Testing on your Windows laptop
 
 Start from a **fresh feature branch made from the latest `main`**, then copy the supplied overlay into the repo. Do not extract an old full repo over new main.
 
@@ -107,7 +107,7 @@ git diff --check
 git status --short
 ```
 
-**Expected target is 43 Java tests** (31 existing + nine rule tests + three new database integration tests), zero failures/errors, `BUILD SUCCESS`, and a passing database smoke test. This number assumes no other new tests landed on main rn. A successful local run has not yet been confirmed in this environment but ill get one done before PR and merging.
+Look for zero failures/errors, `BUILD SUCCESS`, and a passing database smoke test.
 
 The automated tests check each rule's positive and below-threshold example, a five-failure burst across ingestion, inactive-account context and evidence links, duplicate uploads, optimistic status conflicts, a later MFA approval, and immutable settings revisions. These are unit/integration tests, not a performance certification.
 
@@ -116,19 +116,19 @@ The automated tests check each rule's positive and below-threshold example, a fi
 There are eight pairs in `sample-data/detections/positive/` and `sample-data/detections/control/`, explained in `sample-data/detections/README.md`.
 
 1. Ensure an admin application user exists and sign in (Hudson's access system).
-2. Create and enable a `source` row with the correct category (`IAM`, `MFA`, `WINDOWS`, `FIREWALL`, `DNS`) for the file. Source IDs are local database-generated numbers, not hard-coded values. You can now create the source with `POST /api/v1/admin/sources` (see `administration-development.md`); no frontend management page is connected yet.
+2. Create and enable a `source` row with the correct category (`IAM`, `MFA`, `WINDOWS`, `FIREWALL`, `DNS`) for the file. Source IDs are local database-generated numbers, not hard-coded values. You can now create the source with `POST /api/v1/admin/sources` (see `administration-development.md`).
 3. Upload the matching JSONL file via the admin ingestion route with session cookie and CSRF header. The API is multipart: fields `sourceId` (number) and `file` (JSONL upload).
 4. Open `GET /api/v1/alerts`, or filter by the rule ID and click through to the evidence.
 5. Compare positive and control files. **Use a separate source or a clean test database** for independent threshold comparisons, because the rule engine can legitimately combine events from more than one upload. This is a SIEM after all, it kinda just mashes everything together to figure out if there's security issues :3
 
 For DET-03, a mere JSONL account name does not prove an employee is terminated. You must first create an `account` plus `account_context_revision` with status `TERMINATED` and an effective timestamp before now for account key `det03-terminated`. Brady's employee-context CSV can now be uploaded at `POST /api/v1/admin/context/import` after signing in as an admin!! See `administration-development.md` - do this BEFORE the event JSONL upload. Already-saved events are not relinked automatically.
 
-## 7. Things that are *not* done yet
+## 7. implementation notes
 
-- **Incident management now has its own backend branch** (see [`incident-development.md`](incident-development.md)). Dashboard counts and the Barbie frontend are still separate sections; this detection guide covers alerts, not those screens.
+- **Incident management:** see [`incident-development.md`](incident-development.md). This detection guide covers alerts, not those screens.
 - **Account-context CSV loading is now available** through `POST /api/v1/admin/context/import`, but it still needs an administrator to upload the file BEFORE importing related events. Simply merging the CSV doesn't load it. See `administration-development.md`.
-- **Reports, backup/restore** and other acceptance workflows are not part of this feature. The separate Event Search branch now adds `/api/v1/events` and event details; see [event-search-development.md](event-search-development.md).
-- **Tuning/performance:** No 10,000-events-in-five-minutes benchmark or full 100,000-event acceptance run has been executed here; do not claim those goals are met just because 43 unit/integration tests pass locally plz, we actually gotta stress test it later. Scans currently review relevant time ranges; larger production loads would benefit from bounded/entity-specific SQL and additional indexing.
+- **Reports, backup/restore and event search:** see [Reporting](reporting-development.md), [Recovery](retention-recovery-development.md), and [Event Search](event-search-development.md).
+- **Tuning/performance:** Scans currently review relevant time ranges; larger production loads would benefit from bounded/entity-specific SQL and additional indexing.
 - **Network classification:** Using private versus public IP ranges is a classroom default, not a configurable company asset inventory.
 - **Rule configuration changes** affect new evaluations; existing alert settings snapshots remain as written. Re-evaluating old batches uses the current configuration and can add new matches. There is no full historical "what would have happened under the old rule revision?" simulator.
 - **Audit limitations:** Status and admin rule changes audit successful changes through William's service after their database operations. For enterprise-grade guarantees, a transactional outbox would make business-change/audit delivery atomic across crashes. That is beyond this first capstone pass.

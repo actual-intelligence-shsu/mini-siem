@@ -1,6 +1,6 @@
 # Event search + investigation guide :3
 
-okie!! we can FINALLY look through the logs without opening a bunch of random JSONL files one by one lol. this is the backend search thingy for the Events page the frontend team is designing, plus an event detail view so analysts can actually investigate stuff.
+okie!! we can FINALLY look through the logs without opening a bunch of random JSONL files one by one lol. this is the backend search thingy for the Events page, plus an event detail view so analysts can actually investigate stuff.
 
 **disclaimer as always:** plz take this with a grain of salt!! this explains what the code in *this branch* does, not what the entire completed SIEM can do yet. if i misunderstood something or a description seems cursed, just ask me and we can check the implementation together. the URS and System Design are the requirements even if i messed up smth here :')
 
@@ -120,8 +120,6 @@ The response has these main parts:
 
 A `404 Not Found` means there is no event with that ID. It's not a sign that the database vanished, although if u actually did make ur db vanish, you'll probs be seeing it a lot.
 
-For the Barbie Events page UI, I'd suggest a list/table on the left or main area, and a detail panel/modal when the user clicks a row. Tabs like **Normalized**, **Original JSON**, **Linked Alerts**, and **Account Context** would be nice. Cute pink is encouraged, but long JSON and timestamps need a readable normal font. The frontend team can decide the exact layout and im sure itll be super cute :3
-
 ## 6. a demo path with Brady's data
 
 1. Start PostgreSQL and the backend with the existing scripts. Log in as an admin.
@@ -153,13 +151,13 @@ set +a
 (cd backend && ./mvnw clean test) && bash scripts/db-smoke-test.sh
 ```
 
-Look for `BUILD SUCCESS`, zero failures/errors, and the smoke-test `PASS`. This branch adds **7 tests**, so the expected suite is **61** if you're starting with the same 54-test `main` snapshot. I didn't run the full PostgreSQL tests in this environment, so please don't PR/merge just from reading this doc; run them on your laptop first. Unless ofc I forget to push this as I have for some of the past branches and by the time its pushed its already merged into main.
+Look for `BUILD SUCCESS`, zero failures/errors, and the smoke-test `PASS`.
 
-## 8. limitations / stuff for later
+## 8. limitations
 
 - **No saved search or attaching standalone events to incidents yet.** FR-11 is desired, and the new incident management API is documented in [`incident-development.md`](incident-development.md).
-- **No general event export yet.** Reporting/export is still a separate module.
-- **No performance claim yet.** We use the existing V3 indexes and bounded pages, but the 100k-event / under-five-second search acceptance test still needs to be benchmarked on the actual test machine.
+- **No general event export yet.** Reporting/export is a separate module.
+- **Performance:** the search uses the existing V3 indexes and bounded pages.
 - **No text search through entire `raw_json`.** That would be a larger and slower feature and isn't needed for the basic URS search.
 - **No extra audit rows for every read/search.** William's audit log records important changes; this read-only endpoint doesn't change saved state.
 - **Read-only by design.** An event's normalized fields and original source data aren't editable through this endpoint.

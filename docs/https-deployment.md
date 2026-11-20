@@ -18,7 +18,7 @@ bash scripts/https-smoke-test.sh
 
 Open `https://localhost:8443` in your browser. Caddy will serve `frontend/dist` and send `/api/*` requests to Spring Boot for us. The backend container connects to PostgreSQL over verified TLS. We are so freaking secure mhm (ignore the fact that it's all local and not networked)
 
-The proxy exposes port 8443 on localhost. Spring Boot stays inside the Docker network, so browser requests use the HTTPS address. After updating React, rebuild the frontend with `(cd frontend && npm run build)` from the repo root and refresh the page. The `frontend/dist` directory is mounted in the proxy container. In this `main` snapshot, it is still the Vite starter; the completed React screens are separate work.
+The proxy exposes port 8443 on localhost. Spring Boot stays inside the Docker network, so browser requests use the HTTPS address. After updating React, rebuild the frontend with `(cd frontend && npm run build)` from the repo root and refresh the page. The `frontend/dist` directory is mounted in the proxy container.
 
 ## 2. Trust the certificate
 
@@ -37,9 +37,9 @@ The smoke test checks the session API over HTTPS. For the complete security revi
 3. Try an Admin-only API action while signed in as an Analyst. The server should return 403.
 4. Send a write request with an incorrect or missing CSRF token and check that it is rejected.
 5. Confirm passwords remain hashed and sensitive values do not appear in audit responses.
-6. Check an unknown API route (404), rate limiting (429), and the safe display of untrusted event text once the corresponding frontend page is available.
+6. Check an unknown API route (404), rate limiting (429), and the safe display of untrusted event text.
 
-These checks cover the browser-side requirements in SEC-01 through SEC-06 and AC-09. Save the actual test output for the final acceptance report<3
+These checks cover the browser-side requirements in SEC-01 through SEC-06 and AC-09.
 
 ## 4. Stop the deployment
 

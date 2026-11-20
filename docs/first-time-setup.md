@@ -2,7 +2,7 @@
 
 Havnt touched Docker, Spring Boot, or gotten the project working yet? Plz start here!! This guide is the **whole-project setup path**. Most commands run from the repository root (the folder containing `compose.yaml`).
 
-**What is in this version of `main`?** PostgreSQL, the Java API, detection/alerts, investigations, reporting, and administration work. The React folder still has a Vite starter page. You can run the whole *current* stack, but you won't see the finished Mini-SIEM screens until the frontend work lands later this week
+**What is in this version of `main`?** PostgreSQL, the Java API, detection/alerts, investigations, reporting, administration, and the React pages. See the steps below to run the stack.
 
 ## 1. Install the tools (one time)
 
@@ -144,7 +144,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL Vite prints (normally `http://localhost:5173`). Its `/api` requests are proxied to `http://localhost:8080` by `frontend/vite.config.ts`; frontend code should use relative URLs like `/api/v1/session/me` instead of hardcoding hostnames. **The current page is still a Vite starter**, until the frontend team's screens are merged. See [Frontend Integration Notes](frontend-integration-notes.md) and [Screen-to-API Map](frontend-api-ui-map.md) for the wiring.
+Open the local URL Vite prints (normally `http://localhost:5173`). Its `/api` requests are proxied to `http://localhost:8080` by `frontend/vite.config.ts`; frontend code should use relative URLs like `/api/v1/session/me` instead of hardcoding hostnames. The React application loads its pages from `frontend/src/pages/`. See [Frontend Integration Notes](frontend-integration-notes.md) and [Screen-to-API Map](frontend-api-ui-map.md) for the wiring.
 
 To stop: press `Ctrl+C` in the Vite terminal and in the Java terminal, then run `docker compose down` from the repo root to stop PostgreSQL without deleting its volume.
 
@@ -177,7 +177,7 @@ docker compose -f compose.yaml -f compose.https.yaml down
 
 **Do not use `down -v` for your normal project.** That flag deletes the PostgreSQL volume and its saved data.
 
-## 7. Check your setup, and know what is still missing
+## 7. Check your setup
 
 From the repo root, with Docker database healthy, the backend tests can run in Git Bash:
 
@@ -192,9 +192,9 @@ python scripts/acceptance/verify-fixtures.py
 python scripts/acceptance/project-preflight.py
 ```
 
-If your system only provides `python3`, use it for the last two commands. The integrity command is read-only. The preflight **reports** outstanding work; it is not proof that all acceptance criteria pass. A current Vite starter and no Playwright tests are expected in this uploaded version of `main`.
+If your system only provides `python3`, use it for the last two commands. The integrity command is read-only. The preflight **reports** outstanding work; it is not proof that all acceptance criteria pass.
 
-For source fixtures/detections, see [Acceptance Foundation](acceptance-foundation.md). For disposable recovery testing, see [Recovery Rehearsal](recovery-rehearsal.md). For load/concurrency work, see [Performance Acceptance](performance-acceptance.md). Do **not** run destructive restore or high-volume seed commands on your everyday database.
+For disposable recovery testing, see [Recovery Rehearsal](recovery-rehearsal.md). Do **not** run destructive restore or high-volume seed commands on your everyday database.
 
 **What about backup and restore?** The operator `db-backup.sh`, `db-restore.sh` and rehearsal scripts exist. The current `POST /api/v1/admin/backup` Java route calls a host-side script, which is **not available inside the HTTPS backend image** in this uploaded repository. See [Recovery Rehearsal](recovery-rehearsal.md).
 
@@ -211,7 +211,7 @@ For source fixtures/detections, see [Acceptance Foundation](acceptance-foundatio
 | Python says the CA lacks a key usage extension | On an **existing** local CA, run `bash scripts/repair-local-ca-key-usage.sh`, follow its restart/trust instructions, and retry. Do not delete CA keys or database volumes |
 | `401` on `/me` | Expected before login; check session cookies after login |
 | `403` on a write | Check Admin/Analyst role **and** fresh `X-XSRF-TOKEN` header |
-| Page just says "Get started" | That's the current React starter, not a broken backend |
+| Page just says "Get started" | Check that you pulled current `main` and rebuilt the frontend |
 | Python script freezes before password prompt | Use PowerShell for interactive Python; Git Bash can be awkward with `getpass` on Windows |
 
 Keep `.env`, `local-certs/`, `backups/`, and `tmp/` out of Git plz, and don't paste passwords, CSRF tokens, or private keys into issues or screenshots as well plz. If you get stuck, share the **command, error and relevant logs**. We'll figure it out and get it working :3
