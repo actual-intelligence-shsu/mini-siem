@@ -40,6 +40,7 @@ type IncidentDetail = {
 }
 
 type LinkedAlert = { alertId: number; ruleId: string; severity: string; reason: string }
+type IncidentAssignee = { userId: number; username: string; role: 'ADMIN' | 'ANALYST' }
 
 function linkedAlertLabel(id: number) {
   return `ALT-${String(id).padStart(4, '0')}`
@@ -316,6 +317,8 @@ function IncidentDetails({ incidentId, onClose, onNoteSaved }: {
 // Draft fields, linked alert IDs, and notes for the new incident dialog
 function NewIncident({ onClose }: { onClose: () => void }) {
   const dialog = useIncidentDialog()
+  const [assignees, setAssignees] = useState<IncidentAssignee[] | null>(null)
+  const [assigneesError, setAssigneesError] = useState('')
   const [alertInput, setAlertInput] = useState('')
   const [alerts, setAlerts] = useState<LinkedAlert[]>([])
   const [keyword, setKeyword] = useState('')
@@ -331,6 +334,21 @@ function NewIncident({ onClose }: { onClose: () => void }) {
   const duplicate = alerts.some(alert => alert.alertId === alertId)
   const canAddAlert = Number.isSafeInteger(alertId) && alertId > 0 && !duplicate && !lookingUp
   const matches = suggestions?.keyword === query ? suggestions : undefined
+
+  // Load eligible incident owners when the draft opens.
+  useEffect(() => {
+    const controller = new AbortController()
+    void requestIncidentJson<IncidentAssignee[]>('/incidents/assignees', 'Could not load assignees', {
+      signal: controller.signal,
+    }).then(result => {
+      if (!controller.signal.aborted) setAssignees(result)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setAssigneesError(error instanceof Error ? error.message : 'Could not load assignees.')
+      }
+    })
+    return () => controller.abort()
+  }, [])
 
   // Search the alert queue after a typing pause and ignore superseded requests.
   useDebouncedSearch(alertInput, keyword, setKeyword)
@@ -504,7 +522,17 @@ function NewIncident({ onClose }: { onClose: () => void }) {
       <footer className="new-incident-footer">
         <button className="new-incident-create" type="button" disabled>Create</button>
         <label>Assignee
-          <select defaultValue="" disabled><option value="">Select Analyst</option></select>
+          <select name="ownerId" defaultValue="" disabled={!assignees?.length}>
+            <option value="">
+              {assigneesError ? 'Assignees unavailable' : assignees === null ? 'Loading…'
+                : assignees.length === 0 ? 'No eligible assignees' : 'Select Analyst'}
+            </option>
+            {assignees?.map(assignee => (
+              <option key={assignee.userId} value={assignee.userId}>
+                {assignee.username}{assignee.role === 'ADMIN' ? ' (Admin)' : ''}
+              </option>
+            ))}
+          </select>
         </label>
         <label>Status
           <select defaultValue="OPEN">
@@ -520,6 +548,7 @@ function NewIncident({ onClose }: { onClose: () => void }) {
           </select>
         </label>
       </footer>
+      {assigneesError && <p className="incident-note-error" role="alert">{assigneesError}</p>}
     </dialog>
   )
 }

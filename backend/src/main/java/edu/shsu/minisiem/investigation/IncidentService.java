@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class IncidentService {
     private static final Set<String> SEVERITIES = Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
     private static final Set<String> STATUSES = Set.of("OPEN", "INVESTIGATING", "CONTAINED_MONITORED", "CLOSED");
+    private static final String ELIGIBLE_OWNER = "active AND role IN ('ADMIN', 'ANALYST')";
 
     private final JdbcTemplate jdbc;
 
@@ -29,6 +30,7 @@ public class IncidentService {
                        String status, Long ownerId, Boolean clearOwner, String resolutionSummary) { }
     public record LinkAlerts(Integer rowVersion, List<Long> alertIds) { }
     public record NewNote(String body) { }
+    public record Assignee(long userId, String username, String role) { }
     public record Summary(long incidentId, String title, String severity, String status,
                           Long ownerId, String ownerUsername, long createdBy,
                           OffsetDateTime createdAt, OffsetDateTime updatedAt,
@@ -51,6 +53,14 @@ public class IncidentService {
             SELECT i.*, u.username AS owner_username,
                    (SELECT count(*) FROM incident_alert ia WHERE ia.incident_id=i.incident_id) AS alert_count
             """ + FROM_WITH_OWNER;
+
+    // Only return the fields needed to choose an eligible incident owner.
+    @Transactional(readOnly = true)
+    public List<Assignee> assignees() {
+        return jdbc.query("SELECT user_id, username, role FROM app_user WHERE " + ELIGIBLE_OWNER
+                        + " ORDER BY lower(username), user_id",
+                (rs, row) -> new Assignee(rs.getLong("user_id"), rs.getString("username"), rs.getString("role")));
+    }
 
     @Transactional(readOnly = true)
     public Page list(int page, int size, String status, String severity, Long ownerId) {
@@ -265,12 +275,10 @@ public class IncidentService {
     private void checkOwner(Long ownerId) {
         if (ownerId == null) return; // unassigned is allowed
         if (ownerId < 1) bad("ownerId must be positive");
-        Boolean available = jdbc.query("""
-                SELECT active AND role IN ('ADMIN','ANALYST') AS allowed
-                  FROM app_user WHERE user_id=?
-                """, (rs, row) -> rs.getBoolean("allowed"), ownerId)
-                .stream().findFirst().orElse(false);
-        if (!available) bad("Owner must be an active Analyst or Admin");
+        Boolean available = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM app_user WHERE user_id=? AND " + ELIGIBLE_OWNER + ")",
+                Boolean.class, ownerId);
+        if (!Boolean.TRUE.equals(available)) bad("Owner must be an active Analyst or Admin");
     }
 
     private Summary map(ResultSet rs, int ignored) throws SQLException {

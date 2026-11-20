@@ -4,6 +4,7 @@ import edu.shsu.minisiem.access.AccessPolicy;
 import edu.shsu.minisiem.access.UserPrincipal;
 import edu.shsu.minisiem.administration.service.AuditService;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,6 +39,12 @@ public class IncidentController {
             @RequestParam(required = false) String q) {
         access.requireAnalyst(actor);
         return incidents.list(page, size, status, severity, ownerId, q);
+    }
+
+    @GetMapping("/assignees")
+    public List<IncidentService.Assignee> assignees(@AuthenticationPrincipal UserPrincipal actor) {
+        access.requireAnalyst(actor);
+        return incidents.assignees();
     }
 
     @GetMapping("/{id}")
