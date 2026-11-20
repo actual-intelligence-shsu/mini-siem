@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import '../css/AlertsPage.css'
+import Mojo from '../assets/Mojo.svg'
 
 // Alert labels, time ranges, and pagination defaults
 const severityLabels = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' } as const
@@ -21,6 +22,7 @@ type Alert = {
   status: keyof typeof statusLabels
   entityKey: string
   reason: string
+  rowVersion: number
 }
 
 type AlertQueue = { content: Alert[]; page: number; size: number; totalElements: number }
@@ -53,8 +55,76 @@ async function requestAlerts<T>(path: string, signal: AbortSignal): Promise<T> {
   return response.json()
 }
 
+function AlertDetailsDialog({ alert, onClose }: {
+  alert: Alert
+  onClose: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="alert-modal"
+      aria-labelledby="alert-modal-title"
+      onClose={onClose}
+    >
+      <header className="alert-modal-header">
+        <div>
+          <h2 id="alert-modal-title">Alert Details</h2>
+          <p className="alert-modal-id">Alert ID: {alertLabel(alert.alertId)}</p>
+        </div>
+        <div className="alert-modal-header-right">
+          <img src={Mojo}></img>
+          <button type="button" className="alert-modal-close" aria-label="Close alert details"
+            onClick={() => dialog.current?.close()}>×</button>
+        </div>
+      </header>
+
+      <section className="alert-information" aria-labelledby="alert-information-heading">
+        <h3 id="alert-information-heading">Alert Information</h3>
+        <dl className="alert-information-list">
+          <div><dt>Status</dt><dd>{statusLabels[alert.status]}</dd></div>
+          <div><dt>Account</dt><dd>{alert.entityKey}</dd></div>
+          <div><dt>Rule</dt><dd>{alert.ruleId}</dd></div>
+          <div><dt>Severity</dt><dd>{severityLabels[alert.severity]}</dd></div>
+          <div><dt>Detection Window</dt><dd>Not available from the alert list.</dd></div>
+          <div><dt>Account Context</dt><dd>Not available from the alert list.</dd></div>
+          <div><dt>Detected At</dt><dd>{alertTime.format(new Date(alert.createdAt))}</dd></div>
+        </dl>
+      </section>
+
+      <section className="alert-supporting-events" aria-labelledby="alert-events-heading">
+        <h3 id="alert-events-heading">Supporting Events</h3>
+        <p className="alert-modal-empty">
+          No supporting events.
+        </p>
+      </section>
+
+      <section className="alert-actions" aria-labelledby="alert-actions-heading">
+        <h3 id="alert-actions-heading">Alert Actions</h3>
+        <div className="alert-action-grid">
+          <div className="alert-action-card">
+            <h4><span aria-hidden="true">↻</span> Change Status</h4>
+            <p>Update the alert disposition</p>
+            <button type="button" disabled>Change Status</button>
+          </div>
+          <div className="alert-action-card">
+            <h4><span aria-hidden="true">＋</span> Link to Incident</h4>
+            <p>Associate with an investigation</p>
+            <button type="button" disabled>Link to Incident</button>
+          </div>
+        </div>
+      </section>
+    </dialog>
+  )
+}
+
 export default function AlertsPage() {
-  const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null)
+  const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null)
   // Queue filters, pagination, and summary state
   const [searchTerm, setSearchTerm] = useState('')
   const [request, setRequest] = useState<{ page: number; filters: AlertFilters }>({
@@ -229,7 +299,7 @@ export default function AlertsPage() {
                   <td>{alert.reason}</td>
                   <td>
                     <button type="button" className="alert-details-button"
-                      onClick={() => setSelectedAlertId(alertLabel(alert.alertId))}>Details</button>
+                      onClick={() => setSelectedAlert(alert)}>Details</button>
                   </td>
                 </tr>
               ))}
@@ -255,20 +325,13 @@ export default function AlertsPage() {
           )}
         </div>
       </div>
-      {selectedAlertId !== null && (
-      <div className="alert-modal-overlay">
-        <div className="alert-modal">
-          <h2>Alert Details</h2>
-          <p>Selected Alert: {selectedAlertId}</p>
-
-          <button
-            type="button"
-            onClick={() => setSelectedAlertId(null)} >
-            Close
-          </button>
-        </div>
-      </div>
-    )}
+      {selectedAlert !== null && (
+        <AlertDetailsDialog
+          key={selectedAlert.alertId}
+          alert={selectedAlert}
+          onClose={() => setSelectedAlert(null)}
+        />
+      )}
   </section>
   )
 }
