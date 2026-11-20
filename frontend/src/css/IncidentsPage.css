@@ -492,7 +492,6 @@ body:has(.incident-modal[open]) {
 }
 
 .new-incident-alert-header,
-.new-incident-alert-header form,
 .new-incident-note-entry {
     display: flex;
     align-items: center;
@@ -506,28 +505,88 @@ body:has(.incident-modal[open]) {
 }
 
 .new-incident-alert-header form {
-    padding: 3px 6px;
+    display: flex;
+    align-items: stretch;
+    max-width: 100%;
+    border: 1px solid #C71572;
     border-radius: 999px;
+    overflow: hidden;
     background: #C71572;
     color: white;
     font: 14px 'Passion One', sans-serif;
 }
 
-.new-incident-alert-header input {
-    width: 5.5rem;
+.new-incident-alert-header label {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    white-space: nowrap;
 }
 
-.new-incident-alert-header button {
-    padding: 0 4px;
+.new-incident-modal .new-incident-alert-header input {
+    width: 6.5rem;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+}
+
+.new-incident-alert-header form:focus-within {
+    outline: 2px solid #C71572;
+    outline-offset: 2px;
+}
+
+.new-incident-modal .new-incident-alert-header input:focus {
+    outline: none;
+}
+
+/* Alert autocomplete results and lookup feedback */
+.new-alert-suggestions {
+    color: #821049;
+    font: 1rem 'Passion One', sans-serif;
+    text-align: left;
+}
+
+.new-alert-suggestions p {
+    margin: 0 0 8px;
+}
+
+.new-alert-suggestions ul {
+    max-height: 10rem;
+    overflow-y: auto;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #e986b1;
+    border-radius: 0.45rem;
+    background: #fff2f7;
+}
+
+.new-alert-suggestions li + li {
+    border-top: 1px solid #e986b1;
+}
+
+.new-alert-suggestions button {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 6px 8px;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 18px;
+    text-align: left;
+    overflow-wrap: anywhere;
 }
 
-.new-incident-alert-header button:enabled {
+.new-alert-suggestions button:enabled:is(:hover, :focus-visible) {
+    background: #febcd8;
     cursor: pointer;
+}
+
+.new-alert-suggestions button:focus-visible {
+    outline: 2px solid #c42771;
+    outline-offset: -2px;
 }
 
 .new-incident-modal .linked-alerts-section,
@@ -538,6 +597,50 @@ body:has(.incident-modal[open]) {
 
 .new-incident-modal .linked-alerts-section {
     margin-top: 12px;
+}
+
+.linked-alert-actions {
+    display: grid;
+    justify-items: end;
+    align-self: stretch;
+    align-content: space-between;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.remove-linked-alert {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #C71572;
+    font: 700 12px/1 sans-serif;
+    cursor: pointer;
+}
+
+.remove-linked-alert span {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    border: 1px solid #E0218A;
+    border-radius: 50%;
+    background: #FFECF6;
+}
+
+.remove-linked-alert:hover span {
+    background: #C71572;
+    color: #fff;
+}
+
+.remove-linked-alert:focus-visible {
+    outline: 2px solid #821049;
+    outline-offset: 1px;
 }
 
 .new-incident-modal :is(.linked-alerts-heading, .investigation-notes-heading) {
