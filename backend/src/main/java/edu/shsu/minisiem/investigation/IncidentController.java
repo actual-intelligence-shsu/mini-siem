@@ -33,9 +33,10 @@ public class IncidentController {
             @RequestParam(defaultValue = "25") int size,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String severity,
-            @RequestParam(required = false) Long ownerId) {
+            @RequestParam(required = false) Long ownerId,
+            @RequestParam(required = false) String q) {
         access.requireAnalyst(actor);
-        return incidents.list(page, size, status, severity, ownerId);
+        return incidents.list(page, size, status, severity, ownerId, q);
     }
 
     @GetMapping("/{id}")
