@@ -64,6 +64,22 @@ class IncidentIntegrationTests {
     }
 
     @Test
+    void createsClosedIncidentWithResolutionAssigneeAndInitialNotes() {
+        var created = incidents.create(new IncidentService.Create("Investigated login", "Reviewed account activity",
+                "MEDIUM", secondAnalyst, List.of(firstAlert), "CLOSED", "Confirmed authorized activity",
+                List.of("Reviewed login evidence", "Confirmed with the account owner")), actor);
+
+        var stored = incidents.get(created.incident().incidentId());
+        assertEquals("CLOSED", stored.incident().status());
+        assertEquals("Confirmed authorized activity", stored.resolutionSummary());
+        assertEquals(Long.valueOf(secondAnalyst), stored.incident().ownerId());
+        assertEquals(List.of(firstAlert), stored.alerts().stream().map(IncidentService.AlertLink::alertId).toList());
+        assertEquals(List.of("Reviewed login evidence", "Confirmed with the account owner"),
+                stored.notes().stream().map(IncidentService.Note::body).toList());
+        assertTrue(stored.notes().stream().allMatch(note -> note.authorId() == actor));
+    }
+
+    @Test
     void canAssignUnassignAndFilterIncidents() {
         var a = incidents.create(new IncidentService.Create("Case A", null, "LOW", null,
                 List.of(firstAlert)), actor);

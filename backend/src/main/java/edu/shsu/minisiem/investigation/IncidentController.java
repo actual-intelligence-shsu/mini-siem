@@ -53,6 +53,7 @@ public class IncidentController {
         return incidents.get(id);
     }
 
+    // Create and audit an incident submitted by an analyst or admin.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public IncidentService.Detail create(@AuthenticationPrincipal UserPrincipal actor,
@@ -60,7 +61,8 @@ public class IncidentController {
         access.requireAnalyst(actor);
         var saved = incidents.create(input, actor.userId());
         log(actor, "CREATE_INCIDENT", saved.incident().incidentId(),
-                Map.of("status", saved.incident().status(), "alertCount", saved.alerts().size()));
+                Map.of("status", saved.incident().status(), "alertCount", saved.alerts().size(),
+                        "noteCount", saved.notes().size()));
         return saved;
     }
 
