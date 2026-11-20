@@ -65,6 +65,7 @@ public class ReportingService {
         };
     }
 
+    // Read all dashboard counts from the same view of the database, even if new events are being imported while the dashboard loads
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Summary summary(Range range) {
         OffsetDateTime refreshed = OffsetDateTime.now(ZoneOffset.UTC);

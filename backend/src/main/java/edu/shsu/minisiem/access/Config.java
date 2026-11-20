@@ -28,11 +28,13 @@ import org.springframework.security.web.SecurityFilterChain;
 public class Config{
 
     @Bean
+    // Keep the signed-in user in a server-side session between requests
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
     }
 
     @Bean
+    // react can read the CSRF token and send it back when changing data
     public CsrfTokenRepository csrfTokenRepository(){
         return CookieCsrfTokenRepository.withHttpOnlyFalse();
     }
@@ -69,6 +71,7 @@ public class Config{
             )
 
 
+            // rules are checked in order, Admin-only URLs must come before the broader API rule that also allows analysts!
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/v1/session/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/session/csrf").permitAll()

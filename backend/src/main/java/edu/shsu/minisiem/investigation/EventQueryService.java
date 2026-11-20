@@ -73,6 +73,7 @@ public class EventQueryService {
         if (filters.batchId() != null && filters.batchId() < 1) bad("Invalid batchId");
         if (filters.alertId() != null && filters.alertId() < 1) bad("Invalid alertId");
 
+        // Build the query from fixed filter fragments. User values are kept separate and passed into the SQL placeholders!!!!!!!!!
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         if (filters.from() != null) add(where, args, "e.occurred_at >= ?", filters.from());
@@ -95,6 +96,7 @@ public class EventQueryService {
         String destinationIp = ip(filters.destinationIp(), "destinationIp");
         if (destinationIp != null) add(where, args, "e.dst_ip = CAST(? AS inet)", destinationIp);
 
+        // Severity belongs to alerts!! Find events linked to a alert with that severity without adding duplicate event rows
         String severity = text(filters.severity(), "severity", 10);
         if (severity != null) {
             if (!Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL").contains(severity)) bad("Invalid severity");
@@ -145,6 +147,8 @@ public class EventQueryService {
                 (rs, row) -> summary(rs), id);
         if (found.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
 
+        // Load the original log and the account revision linked at import time.
+        // The detail screen can show them alongside the normalized fields :D
         List<Extra> extras = jdbc.query("""
                 SELECT e.base_domain, e.fingerprint, e.raw_json::text AS raw_json,
                        r.revision_id, r.status AS context_status, r.department,

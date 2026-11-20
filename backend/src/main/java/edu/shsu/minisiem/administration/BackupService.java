@@ -85,6 +85,7 @@ public record BackupResult(long jobId, String status, String fileId, String chec
         try{
         Path repoRoot = repositoryRoot();
         
+        // Java starts the existing backup script and reads its output, the script does the database dump rather than duplicating that work here :)
         List<String> command = new ArrayList<>(List.of(
                 resolveBash(bashExecutable, System.getProperty("os.name"), System.getenv()), "scripts/db-backup.sh"));
         if (!label.isEmpty()) command.add(label);
@@ -105,6 +106,7 @@ public record BackupResult(long jobId, String status, String fileId, String chec
         }
         
         
+        // The script prints the dump and checksum paths. read the checksum from its sidecar file before recording the finished job.
         fileId = output.lines()
             .filter(line -> line.startsWith("Backup: "))
             .map(line -> line.substring("Backup: ".length()).trim())

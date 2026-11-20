@@ -59,6 +59,7 @@ public class AuthService {
 
     }
 
+    // use the same error for a missing account, disabled account, or wrong password. this avoids telling strangers which usernames exist!!!<3
     private ResponseStatusException invalidCredentials(){
         return new ResponseStatusException(
             HttpStatus.UNAUTHORIZED,
