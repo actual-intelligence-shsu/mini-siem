@@ -68,6 +68,7 @@ class DetectionIntegrationTests {
         AlertController api = new AlertController(jdbc, audit, json);
         assertEquals(5, api.detail(alertId).evidence().size());
         assertEquals(1, api.queue(0, 25, null, null, "DET-01", key, null, null, null, "newest").totalElements());
+        // Verify keyword filtering and severity ordering
         var search = api.queue(0, 25, "NEW", null, null, key, null, null, "det-0", "severity");
         assertEquals(6, search.totalElements());
         assertEquals("HIGH", search.content().getFirst().severity());

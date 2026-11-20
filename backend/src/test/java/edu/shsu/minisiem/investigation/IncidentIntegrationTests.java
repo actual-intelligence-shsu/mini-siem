@@ -90,6 +90,7 @@ class IncidentIntegrationTests {
                 new IncidentService.Edit(4, null, null, null, null, secondAnalyst, null, null)));
     }
 
+    // Verify that search filters both the page and the total count
     @Test
     void searchesIncidentsBeforePaginationAndCountsOnlyMatches() {
         String prefix = UUID.randomUUID().toString();

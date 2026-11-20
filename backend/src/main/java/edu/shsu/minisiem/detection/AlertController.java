@@ -76,6 +76,7 @@ public class AlertController {
         if (from != null && to != null && from.isAfter(to)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid alert time range");
         }
+        // Select the queue order with an alert ID tie-breaker
         String order = switch (sort) {
             case "newest" -> "created_at DESC, alert_id DESC";
             case "oldest" -> "created_at ASC, alert_id ASC";
@@ -104,6 +105,7 @@ public class AlertController {
         }
         if (from != null) { where.append(" AND created_at >= ?"); args.add(from); }
         if (to != null) { where.append(" AND created_at <= ?"); args.add(to); }
+        // Apply keyword search before counting and paging
         String contains = SearchKeyword.containsPattern(q);
         if (contains != null) {
             where.append("""
@@ -134,6 +136,7 @@ public class AlertController {
         Long total = jdbc.queryForObject("SELECT count(*) FROM alert", Long.class);
         List<OffsetDateTime> latest = jdbc.query("SELECT max(created_at) AS newest FROM alert",
                 (rs, row) -> rs.getObject("newest", OffsetDateTime.class));
+        // Include rule IDs for the queue filter menu
         List<String> ruleIds = jdbc.queryForList("SELECT rule_id FROM rule ORDER BY rule_id", String.class);
         return new Overview(total == null ? 0 : total, severity, status, latest.getFirst(), ruleIds);
     }

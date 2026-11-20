@@ -17,6 +17,7 @@ import AdministrationPage from './AdministrationPage'
 import Login from './Login'
 import not_found from './404'
 
+// Application routes and navigation metadata
 const pages = [
   { path: '/dashboard', title: 'Dashboard', icon: homeIcon, Page: DashboardPage },
   { path: '/events', title: 'Events', icon: eventsIcon, Page: EventsPage },
@@ -32,6 +33,7 @@ export default function App() {
   const [sessionError, setSessionError] = useState('')
   const [signingOut, setSigningOut] = useState(false)
 
+  // Restore the current user session
   useEffect(() => {
     const controller = new AbortController()
     void get_user_info(controller.signal).then(currentUser => {
@@ -49,6 +51,7 @@ export default function App() {
     setUser(currentUser)
   }
 
+  // Sign out and update the local session
   async function handleLogout() {
     setSigningOut(true)
     setSessionError('')

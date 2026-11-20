@@ -66,6 +66,7 @@ body {
   margin: 0;
 }
 
+/* Shared scrollbar colors and sizing */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;

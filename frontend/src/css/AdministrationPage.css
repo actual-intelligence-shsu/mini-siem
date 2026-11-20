@@ -1,3 +1,4 @@
+/* Administration shortcuts */
 .admin-tools {
   box-sizing: border-box;
   width: 10rem;
@@ -57,6 +58,7 @@
   gap: 1rem;
 }
 
+/* Overview summary cards */
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
@@ -120,6 +122,7 @@
   gap: 0.75rem;
 }
 
+/* Log source and file import controls */
 .log-import {
   min-width: 0;
   overflow: hidden;
@@ -288,6 +291,7 @@
   text-align: left;
 }
 
+/* Event and alert trends */
 .admin-trends {
   min-width: 0;
   overflow: hidden;
@@ -331,6 +335,7 @@
   flex-direction: column;
 }
 
+/* Recent administrator activity */
 .admin-activity {
   grid-column: 1 / -1;
   min-width: 0;
@@ -426,6 +431,7 @@
   white-space: nowrap;
 }
 
+/* Account directory cards */
 .admin-accounts {
   min-width: 0;
   overflow: hidden;
@@ -444,6 +450,7 @@
   font-size: 0.85rem;
 }
 
+/* Account context editor */
 .admin-context-edit {
   padding: 0.2rem 0.55rem;
   border: 1px solid #e986b1;
@@ -471,6 +478,7 @@ body:has(.admin-tool-dialog[open]) {
   overflow: hidden;
 }
 
+/* Administration tool dialogs */
 .admin-tool-dialog {
   box-sizing: border-box;
   width: min(52rem, calc(100% - 2rem));
@@ -562,6 +570,7 @@ body:has(.admin-tool-dialog[open]) {
   margin: 0.85rem 1rem 0.6rem;
 }
 
+/* Audit log search controls */
 .admin-audit-search {
   display: flex;
   flex-wrap: wrap;
@@ -618,6 +627,7 @@ body:has(.admin-tool-dialog[open]) {
   padding-inline: 0.65rem;
 }
 
+/* Backup and restore controls */
 .admin-backup-content {
   display: grid;
   gap: 0.55rem;
@@ -686,6 +696,7 @@ body:has(.admin-tool-dialog[open]) {
   overflow-wrap: anywhere;
 }
 
+/* Detection rule settings */
 .admin-rules {
   grid-column: 1 / -1;
 }
@@ -907,6 +918,7 @@ body:has(.admin-tool-dialog[open]) {
   flex-shrink: 0;
 }
 
+/* Account and log source forms */
 .admin-record-form {
   padding: 0.65rem;
   border-bottom: 1px solid #f58bc3;
