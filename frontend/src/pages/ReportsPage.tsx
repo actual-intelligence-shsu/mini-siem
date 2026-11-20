@@ -23,6 +23,7 @@ const severities = [
   { key: 'LOW', name: 'Low', color: '#FFE48B' },
 ] as const
 
+// Reporting API response and request state
 type ReportSummary = {
   eventCount: number
   alertCount: number
@@ -37,6 +38,7 @@ type ReportSummary = {
 type ReportResult = { query: string; summary: ReportSummary; error?: never }
   | { query: string; error: string; summary?: never }
 
+// Date ranges and chart formatting
 const dayMs = 24 * 60 * 60 * 1000
 const dayLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const hourLabel = new Intl.DateTimeFormat(undefined, {
@@ -75,6 +77,7 @@ function reportQuery(start: Date, end: Date) {
   return new URLSearchParams({ from: from.toISOString(), to: to.toISOString() }).toString()
 }
 
+// Shared API request and error handling
 async function requestReport(path: string, action: string, signal?: AbortSignal) {
   const response = await fetch(`/api/v1/reports/${path}`, { credentials: 'include', signal })
   if (response.status === 401) throw new Error(`Sign in to ${action} the report.`)
@@ -84,6 +87,7 @@ async function requestReport(path: string, action: string, signal?: AbortSignal)
   return response
 }
 
+// Category labels and table rows
 function categoryLabel(category: string) {
   if (['IAM', 'MFA', 'DNS'].includes(category)) return category
   return category.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, letter => letter.toUpperCase())
@@ -101,6 +105,7 @@ function categoryRows(report: ReportSummary) {
 }
 
 export default function ReportsPage() {
+  // URL date filters and request state
   const [searchParams, setSearchParams] = useSearchParams()
   const [defaults] = useState(defaultDates)
   const [result, setResult] = useState<ReportResult | null>(null)
@@ -108,6 +113,7 @@ export default function ReportsPage() {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
 
+  // Selected range and derived chart data
   const startDate = readDate(searchParams.get('from') ?? defaults.from)
   const endDate = readDate(searchParams.get('to') ?? defaults.to)
   const query = startDate && endDate ? reportQuery(startDate, endDate) : null
@@ -122,6 +128,7 @@ export default function ReportsPage() {
   const severityData = severities.map(item => ({ ...item, value: report?.alertsBySeverity[item.key] ?? 0 }))
   const totalSeverity = report?.alertCount ?? 0
 
+  // Reload the report when the range changes or the user retries
   useEffect(() => {
     if (!query) return
     const controller = new AbortController()
@@ -145,6 +152,7 @@ export default function ReportsPage() {
     return () => controller.abort()
   }, [query, retry])
 
+  // Keep date selections in the URL
   function selectDate(bound: 'from' | 'to', date: Date | null) {
     setExportError('')
     const next = new URLSearchParams(searchParams)
@@ -157,6 +165,7 @@ export default function ReportsPage() {
     setSearchParams(next, { replace: true })
   }
 
+  // Download a summary CSV for the selected range
   async function exportCsv() {
     if (!query || !report || exporting) return
     setExportError('')
@@ -222,12 +231,14 @@ export default function ReportsPage() {
 
         </div>
 
+        {/* Export the loaded date range as CSV */}
         <button type="button" className="export-csv-button" onClick={() => void exportCsv()} disabled={!report || exporting}>
           <img src={exportIcon} alt="" className="date-range-icon" />
           <span>{exporting ? 'Exporting…' : 'Export as CSV'}</span>
         </button>
       </div>
 
+      {/* Loading, validation, and request feedback */}
       {loading && <p className="report-feedback" role="status">Loading report…</p>}
       {!query && (
         <p className="report-feedback" role="status">
@@ -298,6 +309,7 @@ export default function ReportsPage() {
                 </thead>
 
                 <tbody>
+                  {/* Render category counts from the report summary */}
                   {categoryCounts.map((item) => (
                     <tr key={item.category}>
                       <td>{categoryLabel(item.category)}</td>
@@ -358,6 +370,7 @@ export default function ReportsPage() {
                 )}
 
                 <div className="severity-donut-label">
+                  {/* Show the empty state after a report with zero alerts loads */}
                   {report && totalSeverity === 0 ? <span>No alerts</span> : <img src={AlertsText} alt="" />}
                 </div>
               </div>

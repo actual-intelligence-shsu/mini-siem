@@ -38,6 +38,7 @@ public BackupService(AuditService auditService, JdbcTemplate jdbc,
 public record BackupResult(long jobId, String status, String fileId, String checksum) {}
     public record StoredBackup(String filename) {}
 
+    // Discover and sort saved backup files
     public List<StoredBackup> listBackups() {
         Path directory = repositoryRoot().resolve("backups");
         if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return List.of();
@@ -68,6 +69,7 @@ public record BackupResult(long jobId, String status, String fileId, String chec
         return backup(userId, username, null);
     }
 
+    // Run a backup and record its job status and audit outcome
     public BackupResult backup(long userId, String username, String name) {
         String label = name == null ? "" : name.strip().replaceAll(" +", "-");
         if (!label.isEmpty() && !label.matches(SAFE_LABEL)) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { searchMaxLength, useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import '../css/AlertsPage.css'
 
+// Alert labels, time ranges, and pagination defaults
 const severityLabels = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' } as const
 const statusLabels = {
   NEW: 'New', IN_REVIEW: 'In Review', ESCALATED: 'Escalated', RESOLVED: 'Resolved', DISMISSED: 'Dismissed',
@@ -11,6 +12,7 @@ const cardSeverities = ['CRITICAL', 'HIGH', 'MEDIUM'] as const
 const pageSize = 50
 const alertTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' })
 
+// Alert API response and filter types
 type Alert = {
   alertId: number
   ruleId: string
@@ -41,6 +43,7 @@ function alertLabel(id: number) {
   return `ALT-${String(id).padStart(3, '0')}`
 }
 
+// Authenticated alert API requests
 async function requestAlerts<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(`/api/v1/alerts${path}`, { credentials: 'include', signal })
   if (response.status === 401) throw new Error('Sign in to view alerts.')
@@ -52,6 +55,7 @@ async function requestAlerts<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export default function AlertsPage() {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null)
+  // Queue filters, pagination, and summary state
   const [searchTerm, setSearchTerm] = useState('')
   const [request, setRequest] = useState<{ page: number; filters: AlertFilters }>({
     page: 0,
@@ -64,6 +68,7 @@ export default function AlertsPage() {
   const [overviewRetry, setOverviewRetry] = useState(0)
   const [timeRange, setTimeRange] = useState<keyof typeof timeRanges | ''>('')
 
+  // Load severity totals and available rule filters
   useEffect(() => {
     const controller = new AbortController()
     void requestAlerts<AlertOverview>('/summary', controller.signal).then(result => {
@@ -76,6 +81,7 @@ export default function AlertsPage() {
     return () => controller.abort()
   }, [overviewRetry])
 
+  // Load the filtered queue and append additional pages
   useEffect(() => {
     const controller = new AbortController()
     const query = new URLSearchParams({ page: String(request.page), size: String(pageSize) })
@@ -98,6 +104,7 @@ export default function AlertsPage() {
     return () => controller.abort()
   }, [request])
 
+  // Apply search and filters from page one
   const updateFilters = useCallback((filters: Partial<AlertFilters>) => {
     setQueue(null)
     setQueueError('')
@@ -107,6 +114,7 @@ export default function AlertsPage() {
   const applySearch = useCallback((keyword: string) => updateFilters({ q: keyword }), [updateFilters])
   useDebouncedSearch(searchTerm, request.filters.q, applySearch)
 
+  // Convert the selected range to API timestamps
   function changeTimeRange(range: keyof typeof timeRanges | '') {
     setTimeRange(range)
     if (!range) {

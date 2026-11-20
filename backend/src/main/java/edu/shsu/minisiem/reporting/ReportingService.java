@@ -182,6 +182,7 @@ public class ReportingService {
         long end = range.to().toEpochSecond();
         // Zero-fill buckets so graphs don't suddenly vanish on quiet days.
         Map<Long, long[]> buckets = new LinkedHashMap<>();
+        // Initialize empty buckets for events, alerts, and incidents
         for (long at = start; at < end; at += seconds) buckets.put(at, new long[3]);
         String interval = switch (range.bucketMinutes()) {
             case 5 -> "5 minutes";
@@ -225,6 +226,7 @@ public class ReportingService {
         section(out, "alerts_by_status", summary.alertsByStatus());
         section(out, "incidents_by_status", summary.incidentsByStatus());
         section(out, "events_by_category", summary.eventsByCategory());
+        // Include alert and incident category counts in the CSV
         section(out, "alerts_by_category", summary.alertsByCategory());
         section(out, "incidents_by_category", summary.incidentsByCategory());
         section(out, "alerts_by_rule", summary.alertsByRule());

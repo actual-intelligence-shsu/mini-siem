@@ -27,6 +27,7 @@ public class IncidentController {
         this.json = json;
     }
 
+    // List incidents with structured filters and an optional search term
     @GetMapping
     public IncidentService.Page list(@AuthenticationPrincipal UserPrincipal actor,
             @RequestParam(defaultValue = "0") int page,

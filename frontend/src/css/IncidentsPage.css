@@ -222,6 +222,7 @@
     font-size: 18px;
 }
 
+/* Incident action button states */
 .incident-action {
   padding: 0.25rem 0.65rem;
   border: 1px solid #E0218A;
@@ -263,6 +264,7 @@ body:has(.incident-modal[open]) {
     overflow: hidden;
 }
 
+/* Incident detail dialog backdrop */
 .incident-modal::backdrop {
     background: rgba(60, 0, 35, 0.45);
 }
@@ -505,6 +507,7 @@ body:has(.incident-modal[open]) {
     paint-order: stroke fill;
 }
 
+/* Low-severity alert badge */
 .linked-alert-severity.low {
     background-color: #821049;
 }
@@ -693,6 +696,7 @@ body:has(.incident-modal[open]) {
   cursor: pointer;
 }
 
+/* Investigation note submission feedback */
 .investigation-note-form button:disabled {
   opacity: 0.6;
   cursor: default;
