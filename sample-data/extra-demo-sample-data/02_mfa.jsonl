@@ -1,0 +1,6 @@
+{"timestamp":"2026-11-16T15:20:00Z","event_type":"MFA_CHALLENGE","outcome":"APPROVED","account_key":"ebarb","src_ip":"10.0.1.12","log_source":"MFA:Provider"}
+{"timestamp":"2026-11-18T16:10:00Z","event_type":"MFA_CHALLENGE","outcome":"DENIED","account_key":"ltob","src_ip":"203.0.113.76","log_source":"MFA:Provider"}
+{"timestamp":"2026-11-18T16:10:42Z","event_type":"MFA_CHALLENGE","outcome":"DENIED","account_key":"ltob","src_ip":"203.0.113.76","log_source":"MFA:Provider"}
+{"timestamp":"2026-11-18T16:11:24Z","event_type":"MFA_CHALLENGE","outcome":"DENIED","account_key":"ltob","src_ip":"203.0.113.76","log_source":"MFA:Provider"}
+{"timestamp":"2026-11-18T16:12:30Z","event_type":"MFA_CHALLENGE","outcome":"APPROVED","account_key":"ltob","src_ip":"203.0.113.76","log_source":"MFA:Provider"}
+{"timestamp":"2026-11-23T14:40:00Z","event_type":"MFA_CHALLENGE","outcome":"APPROVED","account_key":"hbol","src_ip":"10.0.1.31","log_source":"MFA:Provider"}
