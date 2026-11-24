@@ -1,0 +1,13 @@
+{"timestamp":"2026-11-17T10:21:00Z","event_type":"NETWORK_CONNECTION","outcome":"ALLOW","src_ip":"10.0.2.15","dst_ip":"203.0.113.10","dst_port":443,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-19T15:00:00Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.21","dst_ip":"10.0.2.15","dst_port":80,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:14:00Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":22,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:14:18Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":80,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:14:36Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":445,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:14:54Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":3389,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:15:12Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":8080,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:15:30Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":22,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:15:48Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":80,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:16:06Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":445,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:16:24Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":3389,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-21T09:16:42Z","event_type":"NETWORK_CONNECTION","outcome":"DENY","src_ip":"198.51.100.75","dst_ip":"10.0.2.15","dst_port":8080,"log_source":"Network:Firewall"}
+{"timestamp":"2026-11-23T17:22:00Z","event_type":"NETWORK_CONNECTION","outcome":"ALLOW","src_ip":"10.0.2.15","dst_ip":"203.0.113.44","dst_port":4444,"log_source":"Network:Firewall"}

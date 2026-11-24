@@ -1,0 +1,3 @@
+{"timestamp":"2026-11-16T15:22:00Z","event_type":"PROCESS_CREATE","outcome":"OBSERVED","account_key":"ebarb","host":"FIN-LAPTOP-02","image":"notepad.exe","command_line":"notepad.exe C:\\Users\\ebarb\\Documents\\notes.txt","log_source":"Sysmon:ProcessCreate","windows_event_id":1}
+{"timestamp":"2026-11-21T18:30:00Z","event_type":"GROUP_MEMBERSHIP_CHANGE","outcome":"SUCCESS","account_key":"Ui_backup","host":"DC-01","group":"Administrators","log_source":"WinEvtLog:Security","windows_event_id":4732}
+{"timestamp":"2026-11-22T15:11:00Z","event_type":"PROCESS_CREATE","outcome":"OBSERVED","account_key":"hbol","host":"ENG-WS-04","image":"powershell.exe","command_line":"powershell.exe Get-Date","log_source":"Sysmon:ProcessCreate","windows_event_id":1}
