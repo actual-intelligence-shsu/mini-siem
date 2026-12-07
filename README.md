@@ -4,7 +4,7 @@ Mini Security Information and Event Management system - COSC 4319 Software Engin
 
 Our Mini-SIEM collects and stores security events, checks them for suspicious activity, and helps potential users investigate alerts and incidents. Our React frontend provides Login, Dashboard, Events, Alerts, Incidents, Reports, and Administration screens. Our Java backend handles authentication, ingestion, detection, investigation, reporting, and administration. PostgreSQL stores the data, and Docker Compose supports a local HTTPS deployment.
 
-## Start Here If You Havent Gotten The Project Running Yet!! :3
+## Start Here If You Havent Gotten The Project Running Yet!!
 
 **[First-Time Setup: Whole App From Scratch](docs/first-time-setup.md)**
 
