@@ -1,38 +1,142 @@
 # Mini-SIEM
 
-Mini Security Information and Event Management system - COSC 4319 Software Engineering, Sam Houston State University.
+Our full-stack SIEM collects and analyzes security logs, detects suspicious activity, and generates alerts! It also helps analysts investigate incidents and administrators manage security monitoring.
 
-Our Mini-SIEM collects and stores security events, checks them for suspicious activity, and helps potential users investigate alerts and incidents. Our React frontend provides Login, Dashboard, Events, Alerts, Incidents, Reports, and Administration screens. Our Java backend handles authentication, ingestion, detection, investigation, reporting, and administration. PostgreSQL stores the data, and Docker Compose supports a local HTTPS deployment.
+We built this security information and event management (SIEM) system as **Team Actual Intelligence** for **COSC 4319: Software Engineering** at Sam Houston State University (SHSU), Fall 2026. Our frontend has its own Barbie's DreamSOC theme!
 
-## Start Here If You Havent Gotten The Project Running Yet!!
+## Demo
+
+![Mini-SIEM application showcase cycling through the dashboard, security events, alerts, incidents, incident details, reports, and administration](docs/assets/demo/mini-siem-demo.gif)
+
+*This slideshow uses screenshots of the running application with synthetic demo data. The captured demo contains 75 security events, six alerts, four incidents, five log sources, and eight enabled detection rules.*
+
+## Features
+
+- **Security event ingestion:** Import JSONL logs from configured sources, validate and normalize records, and detect duplicate events.
+- **Event search:** Search and filter security events by time, source, category, event type, outcome, and other evidence fields.
+- **Rule-based detection:** Evaluate eight configurable detection policies covering suspicious authentication, MFA denials, inactive accounts, privilege changes, firewall and DNS activity, and unusual event volume.
+- **Alert and incident investigation:** Review alerts and linked evidence, track incident status, assign investigations, and record notes and resolution summaries.
+- **Dashboard and reporting:** Visualize event and alert trends, severity breakdowns, incident counts, and export reports as CSV.
+- **Administration:** Manage users and roles, log sources, account contexts, detection settings, and audit history; support retention and backup/recovery workflows.
+- **Local deployment:** Run the React frontend, Spring Boot REST API, and PostgreSQL locally, with an optional Docker Compose HTTPS deployment.
+
+## Application Screenshots
+
+Click any screenshot to open the full-size image. All screenshots are from the running application using demonstration accounts and synthetic logs.
+
+### Dashboard
+
+Alert counts, incident statuses, recent high-priority alerts, and seven-day event and alert trends.
+
+[![Dashboard showing alert counts, incident statuses and a seven-day trend chart](docs/assets/demo/dashboard.png)](docs/assets/demo/dashboard.png)
+
+### Security Events and Alerts
+
+Search imported security events, filter evidence, and review generated alerts by severity, rule, and status.
+
+| Security Events | Security Alerts |
+| --- | --- |
+| [![Security event search and log table](docs/assets/demo/events.png)](docs/assets/demo/events.png) | [![Security alert queue and severity counts](docs/assets/demo/alerts.png)](docs/assets/demo/alerts.png) |
+
+### Incident Investigation
+
+Track investigations, link alerts to incidents, assign owners, and add investigation notes.
+
+| Incidents | Incident Details |
+| --- | --- |
+| [![Incident list with multiple statuses and owners](docs/assets/demo/incidents.png)](docs/assets/demo/incidents.png) | [![Terminated account investigation with a linked alert and notes](docs/assets/demo/incident-details.png)](docs/assets/demo/incident-details.png) |
+
+### Reports
+
+Review activity by category, alert severity, and security activity over a selected date range, with CSV export available.
+
+[![Reports showing 75 events, six alerts, four incidents and activity charts](docs/assets/demo/reports.png)](docs/assets/demo/reports.png)
+
+### Administration
+
+Manage sources, users, account context, detection policies, log imports, and administrative activity.
+
+[![Administration overview showing log counts, users, sources and detection rules](docs/assets/demo/administration.png)](docs/assets/demo/administration.png)
+
+<details>
+<summary>More screenshots: login, detection settings, account contexts, and log import</summary>
+
+| Login | Detection Rules |
+| --- | --- |
+| [![Login screen with empty credential fields](docs/assets/demo/login.png)](docs/assets/demo/login.png) | [![Configurable detection rule settings](docs/assets/demo/detection-rules.png)](docs/assets/demo/detection-rules.png) |
+
+| Account Contexts | Log Import |
+| --- | --- |
+| [![Demo account context records](docs/assets/demo/account-contexts.png)](docs/assets/demo/account-contexts.png) | [![Log import dialog with source selection](docs/assets/demo/log-import.png)](docs/assets/demo/log-import.png) |
+
+</details>
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    UI[React + TypeScript] -->|REST API| API[Spring Boot / Java 21]
+    API -->|JDBC / JPA| DB[(PostgreSQL 17)]
+    LOG[JSONL security logs] --> UI
+    API --> DET[Rule-based detection]
+    DET --> DB
+```
+
+The React frontend calls the Spring Boot REST API, which handles access control, event ingestion, detection, investigation, reporting, and administration. PostgreSQL stores the application data; Flyway manages the database schema. Vite supports local frontend development, and Caddy provides the reverse proxy for the optional HTTPS deployment.
+
+See our [System Design](docs/system-design.md) and [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md) for more detail.
+
+## Tech Stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite |
+| Backend | Java 21, Spring Boot, Spring Security, Maven |
+| Database | PostgreSQL 17, Flyway, JDBC, JPA |
+| Deployment | Docker Compose, Caddy (optional local HTTPS) |
+| Testing | JUnit 5, Spring integration tests, acceptance scripts |
+
+## Getting Started
 
 **[First-Time Setup: Whole App From Scratch](docs/first-time-setup.md)**
 
-To go from zero to running the Mini-SIEM on your laptop, follow this guide first!! It tells you exactly what to install, which terminals to use, how to get an Admin account, and how to run either Vite development or the full local HTTPS deployment.
+Follow this guide to install the prerequisites, start PostgreSQL, run the backend and frontend, and create your first administrator account. It covers both Vite development mode and the local HTTPS deployment.
 
-## Important Setup Docs
+To populate the application with demonstration records, see the [extra demo sample data](sample-data/extra-demo-sample-data/README.md). Import the account-context CSV before the event JSONL files and use the matching source categories. The fixture timestamps are fixed; select a date range covering them when viewing historical events. Alerts generated during import and manually created incidents may have different timestamps.
 
-These go into more detail on specific parts of getting the project running. You **dont** need to read all of them before following the first-time setup guide!
+### Additional Setup Guides
 
 - [Software Installation Guide](docs/software-installation-guide.md)
-- [Database Quickstart (database/local backend)](docs/database-quickstart.md)
-- [Database Setup and Reference (optional)](docs/database-setup.md)
+- [Database Quickstart](docs/database-quickstart.md)
+- [Database Setup and Reference](docs/database-setup.md)
+- [HTTPS Deployment Guide](docs/https-deployment.md)
 
-## Core Project Docs
+## Project Structure
 
-These explain what the project is supposed to do and how the system is designed.
+| Directory | Purpose |
+| --- | --- |
+| `backend/` | Java REST API, detection engine, access control, persistence, and tests |
+| `frontend/` | React pages, styles, shared components, and API clients |
+| `sample-data/` | Synthetic event and account-context data, including detection fixtures |
+| `scripts/` | Local setup, testing, synthetic data generation, and recovery utilities |
+| `deployment/` | Local HTTPS deployment configuration |
+| `docs/` | Project requirements, system design, technical guides, and screenshots |
+
+The [Development Reference](docs/development-reference.md) preserves our original team-facing repository layout, database workflow, collaboration instructions, and development guidance.
+
+## Documentation
+
+### Core Project Documents
 
 - [User Requirements Specification](docs/user-requirements-specification.md)
 - [System Design](docs/system-design.md)
 
-## Other Docs and References
-
-### Frontend and Deployment
+### Frontend and Team Development
 
 - [Frontend Integration Notes](docs/frontend-integration-notes.md)
 - [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md)
-- [HTTPS Deployment Guide](docs/https-deployment.md)
 - [Team Style and Implementation Guide](docs/team-style-guide.md)
+- [Development Reference](docs/development-reference.md)
 
 ### Backend Development
 
@@ -46,89 +150,13 @@ These explain what the project is supposed to do and how the system is designed.
 - [Dashboard and Reporting Development Guide](docs/reporting-development.md)
 - [Retention and Recovery Development Guide](docs/retention-recovery-development.md)
 
-### Testing, Recovery, and Acceptance
+### Testing and Recovery
 
+- [Synthetic Detection Fixtures](sample-data/detections/README.md)
 - [Recovery Rehearsal](docs/recovery-rehearsal.md)
 
-## Tech Stack
+## Project Scope
 
-- **Frontend:** React + TypeScript + Vite
-- **Backend:** Java 21 + Spring Boot
-- **Database:** PostgreSQL 17 + Flyway database migrations
-- **Local deployment:** Docker Compose
-- **Testing:** JUnit 5, Spring integration tests, and acceptance scripts
+This is an educational capstone project! The detection rules are configurable heuristics, and the screenshots use demonstration data rather than actual security incidents!
 
-These are the technologies selected in our System Design Document. The User Requirements Specification defines the features and acceptance criteria the system must satisfy. Here is how each gets installed:
-
-- **Installed by you, please actively go download and set these up yourself:** Java 21 JDK, Node.js 24 LTS (includes npm), Docker Desktop (includes Docker Compose), GitHub Desktop, Git for Windows (Git Bash/OpenSSL), and Python 3 for testing tools. VS Code/IntelliJ IDEA and DBeaver Community are recommended but optional for running the app.
-- **Installed as Java project dependencies by Maven:** Spring Boot, Flyway, JUnit 5, and Spring integration testing libraries.
-- **Installed as frontend dependencies by npm:** React, TypeScript, and Vite.
-- **Downloaded as container images by Docker Compose:** PostgreSQL 17, plus Caddy for the optional HTTPS deployment. A separate PostgreSQL Server installation is not needed.
-
-## Where Things Go
-
-| Location | What belongs here |
-| --- | --- |
-| **`backend/`** | Java server: authentication, REST APIs, event processing, detection rules, and database access. |
-| `backend/src/main/java/edu/shsu/minisiem/access/` | Login, sessions, user roles, and permissions. |
-| `.../ingestion/` | Import, validate, and normalize security-event records. |
-| `.../detection/` | Detection rules DET-01 through DET-08 and alert creation. |
-| `.../investigation/` | Event search, alert review, incidents, and investigation notes. |
-| `.../reporting/` | Dashboard summaries and CSV/report exports. |
-| `.../administration/` | Users, sources, account context, rule settings, audit history, retention, and a host-script-based Admin backup endpoint. |
-| `backend/src/main/resources/` | Spring Boot application configuration and other backend resources. |
-| `backend/src/main/resources/db/migration/` | Versioned Flyway SQL files for PostgreSQL tables, relationships, constraints, and indexes. |
-| `backend/src/test/java/edu/shsu/minisiem/` | Java unit tests and backend integration tests, including tests using PostgreSQL. |
-| **`frontend/`** | React application shown in the user's browser. |
-| `frontend/src/pages/` | React page components for Login, Dashboard, Events, Alerts, Incidents, Reports, Administration, and 404, plus application routing. |
-| `frontend/src/MainPageLayout.tsx` | Shared page layout and navigation. |
-| `frontend/src/css/` | Page styles and shared CSS. |
-| `frontend/src/assets/` | Icons and other UI artwork. |
-| `frontend/src/hooks/` | Reusable React hooks. |
-| `frontend/src/api/` | TypeScript functions that call the Java backend's REST API; **not** a second backend. |
-| `frontend/public/` | Static files served as-is, such as a favicon or logo. React application code goes in `src/`. |
-| **`sample-data/events/`** | Fictional or sanitized IAM, MFA, Windows, Linux, firewall, and DNS event records, usually JSONL. |
-| `sample-data/Test Account Records.csv` | Fictional account/employee reference records, usually CSV: account status, department, privilege, and effective date. This is **not** React Context. |
-| **`scripts/`** | Small helpers for local setup, synthetic data generation, certificates, and backups. |
-| **`docs/`** | Requirements, design diagrams, API notes, and demo instructions. |
-| **`.github/`** | GitHub collaboration files. |
-
-**Why `edu/shsu/minisiem`?** Java packages commonly use a reversed organization domain: `shsu.edu` becomes `edu.shsu`, followed by the application name `minisiem`. For example, a file in `detection/` can declare `package edu.shsu.minisiem.detection;`. This reflects the project's SHSU course affiliation. **It does not mean the software runs on the `shsu.edu` network, requires SHSU servers, or is officially hosted or endorsed by SHSU.** Java would also allow a shorter package name such as `minisiem`, but the longer name is conventional and helps distinguish this code from unrelated projects. `src/main/java` contains application code; the matching `src/test/java` tree contains Java tests.
-
-## Database: Where to Work and How to Run It
-
-PostgreSQL is our database server. **We commit the files needed to create and use the database, not the live database itself.** Docker Compose will run PostgreSQL locally on each teammate's computer, using a Docker-managed volume to retain its data.
-
-For teammates working on the database:
-
-1. **Schema changes:** Add numbered Flyway SQL migrations in `backend/src/main/resources/db/migration/`. For example, `V1__create_core_tables.sql` might create the first tables and foreign keys; `V2__add_event_indexes.sql` might add indexes. After a migration has been applied by teammates, create a new migration for further changes rather than rewriting the old one.
-2. **Local database startup:** `compose.yaml` already runs the `db` service with a named Docker volume. Copy the committed `.env.example` to your own ignored `.env` and follow [First-Time Setup](docs/first-time-setup.md) rather than making a second Compose file.
-3. **Backend connection:** Spring Boot datasource/Flyway configuration already lives in `backend/src/main/resources/` and reads connection values from environment variables. Java entities, repositories, and services live under the matching feature packages.
-4. **Demo records and utilities:** Put fictional event and account-context inputs in `sample-data/`. Reusable setup, seed, backup, and restore scripts live in `scripts/`; follow the matching guide in `docs/`.
-
-For teammates who want **everything running**, use [First-Time Setup](docs/first-time-setup.md). For just the database and local Java backend, use [Database Quickstart](docs/database-quickstart.md). The optional [Database Setup and Reference](docs/database-setup.md) explains the tables, backend integration, and maintenance tasks.
-
-There is **no separate `database/` directory** because Flyway migrations already have a standard home inside the backend. Add a separate directory only if the team later has substantial database-only files that do not fit migrations, sample data, or scripts. The database server's actual data files and local backups must stay out of GitHub.
-
-## Working Together with GitHub Desktop
-
-1. Accept the repository invitation and use **GitHub Desktop > File > Clone repository**.
-2. Before changing code, use **Current Branch > New Branch** (for example, `feature/event-search`). Do not work directly on `main`.
-3. Use **VS Code** for frontend work and **IntelliJ IDEA** for the Java backend.
-4. **Commit** your changes, **Push origin / Publish branch**, and open a **Pull Request** on GitHub.
-5. Check what you changed and run relevant checks before merging. **A second-person review is optional**, not required. Ask for help or review when changing shared APIs, database migrations, security, or anything you are unsure about. Fetch and pull updates regularly.
-
-## Development and Verification
-
-For frontend work, see [Frontend Integration Notes](docs/frontend-integration-notes.md) and the [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md). For testing the system, use the [recovery rehearsal](docs/recovery-rehearsal.md).
-
-The backend can ingest events, create alerts, search evidence, manage incidents, and return dashboard/report data. We also have retention, local HTTPS, operator recovery scripts, and isolated recovery/performance tests now!! No new feature is considered verified until its tests pass locally but usually I test things well enough before merging<3
-
-## Safety Reminders
-
-Never commit real passwords, `.env` secrets, private TLS keys, actual security logs, database volumes/backups, or generated build output. Use synthetic or sanitized data for the capstone.
-
-
-## Detections and alerts
-
-The eight seeded detection policies now run after an accepted JSONL import. Alerts include linked event evidence and are available through `GET /api/v1/alerts`. Admins can inspect/tune rule settings through `/api/v1/admin/detections/rules`. See [the detection development guide](docs/detection-development.md) and [the synthetic DET fixtures](sample-data/detections/README.md).
+This project reflects our work as a student team; it is not officially hosted or endorsed by SHSU.
