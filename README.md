@@ -73,16 +73,9 @@ Manage sources, users, account context, detection policies, log imports, and adm
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    UI[React + TypeScript] -->|REST API| API[Spring Boot / Java 21]
-    API -->|JDBC / JPA| DB[(PostgreSQL 17)]
-    LOG[JSONL security logs] --> UI
-    API --> DET[Rule-based detection]
-    DET --> DB
-```
+![Mini-SIEM system architecture](docs/assets/demo/system-architecture.png)
 
-The React frontend calls the Spring Boot REST API, which handles access control, event ingestion, detection, investigation, reporting, and administration. PostgreSQL stores the application data; Flyway manages the database schema. Vite supports local frontend development, and Caddy provides the reverse proxy for the optional HTTPS deployment.
+The frontend is built with React and TypeScript, which communicates with a Spring Boot backend through a REST API. The backend ingests security log data, applies rule-based detection, and stores events, alerts, incidents, reports, and configuration in PostgreSQL.
 
 See our [System Design](docs/system-design.md) and [Frontend Screen and API Wiring Map](docs/frontend-api-ui-map.md) for more detail.
 
