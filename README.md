@@ -2,7 +2,7 @@
 
 Our full-stack SIEM collects and analyzes security logs, detects suspicious activity, and generates alerts! It also helps analysts investigate incidents and administrators manage security monitoring.
 
-We built this security information and event management (SIEM) system as **Team Actual Intelligence** for **COSC 4319: Software Engineering** at Sam Houston State University (SHSU), Fall 2026. Our frontend has its own Barbie's DreamSOC theme!
+We built this security information and event management (SIEM) system as our capstone project as **Team Actual Intelligence** for **COSC 4319: Software Engineering** at Sam Houston State University (SHSU), Fall 2026. Our frontend has its own Barbie's DreamSOC theme!
 
 ## Demo
 
