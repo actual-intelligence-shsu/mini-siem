@@ -4,7 +4,7 @@ Our full-stack SIEM collects and analyzes security logs, detects suspicious acti
 
 We built this security information and event management (SIEM) system as our capstone project as **Team Actual Intelligence** for **COSC 4319: Software Engineering** at Sam Houston State University (SHSU), Fall 2026. Our frontend has its own Barbie's DreamSOC theme!
 
-## Demo
+## Demo (GIF slideshow of the main pages!)
 
 ![Mini-SIEM application showcase cycling through the dashboard, security events, alerts, incidents, incident details, reports, and administration](docs/assets/demo/mini-siem-demo.gif)
 
